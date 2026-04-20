@@ -1,0 +1,1516 @@
+'use server'
+
+import { prisma } from '@/lib/prisma'
+import { revalidatePath } from 'next/cache'
+import { auth, signIn } from '@/auth'
+import { AuthError } from 'next-auth'
+import bcrypt from 'bcryptjs'
+import { Recorrencia, CampoAlterado } from '@prisma/client'
+import { UTApi } from "uploadthing/server";
+import type { ActionResult } from '@/types'
+import { z } from 'zod'
+
+// --- SCHEMAS DE VALIDAÇÃO ---
+
+const schemaCriarTarefa = z.object({
+  titulo: z.string().min(1, 'Título é obrigatório.').max(200, 'Título muito longo.'),
+  projeto_id: z.string().min(1, 'Projeto é obrigatório.'),
+  usuario_id: z.string().nullable().optional(),
+  descricao: z.string().max(5000, 'Descrição muito longa.').optional().nullable(),
+  prioridade_id: z.number().int().min(1).max(5),
+  dificuldade_id: z.number().int().min(1).max(5),
+})
+
+const schemaCriarProjeto = z.object({
+  nome: z.string().min(1, 'Nome é obrigatório.').max(200, 'Nome muito longo.'),
+  descricao: z.string().max(2000, 'Descrição muito longa.').optional(),
+})
+
+const schemaCriarUsuario = z.object({
+  nome: z.string().min(2, 'Nome deve ter ao menos 2 caracteres.').max(100),
+  email: z.string().email('E-mail inválido.'),
+  senha: z.string().min(6, 'Senha deve ter ao menos 6 caracteres.'),
+  cargo: z.string().max(100).optional(),
+})
+
+// Helper: calcula a próxima data de vencimento para tarefas recorrentes
+function calcularProximaData(
+  recorrencia: Recorrencia,
+  dtVencimento: Date,
+  diasRecorrencia?: string | null,
+  diaMesRecorrencia?: number | null
+): Date {
+  const dias = diasRecorrencia
+    ? diasRecorrencia.split(',').map(Number).filter(n => n >= 0 && n <= 6)
+    : []
+
+  if (recorrencia === 'MENSALMENTE') {
+    const novaData = new Date(dtVencimento)
+    novaData.setMonth(novaData.getMonth() + 1)
+    if (diaMesRecorrencia) {
+      const diasNoMes = new Date(novaData.getFullYear(), novaData.getMonth() + 1, 0).getDate()
+      novaData.setDate(Math.min(diaMesRecorrencia, diasNoMes))
+    }
+    return novaData
+  }
+
+  if (recorrencia === 'SEMANALMENTE' && dias.length === 0) {
+    const novaData = new Date(dtVencimento)
+    novaData.setDate(novaData.getDate() + 7)
+    return novaData
+  }
+
+  if (recorrencia === 'DIARIAMENTE' && dias.length === 0) {
+    const novaData = new Date(dtVencimento)
+    novaData.setDate(novaData.getDate() + 1)
+    return novaData
+  }
+
+  // Com dias selecionados: avança pelo calendário encontrando o próximo dia da lista
+  // Para SEMANALMENTE: começa buscando a partir de +7 dias
+  // Para DIARIAMENTE: começa buscando a partir de amanhã
+  const base = new Date(dtVencimento)
+  base.setDate(base.getDate() + (recorrencia === 'SEMANALMENTE' ? 7 : 1))
+  for (let i = 0; i < 7; i++) {
+    if (dias.includes(base.getDay())) return base
+    base.setDate(base.getDate() + 1)
+  }
+  return base
+}
+
+const utapi = new UTApi();
+
+// --- AUTENTICAÇÃO ---
+export async function authenticate(
+  prevState: string | undefined,
+  formData: FormData,
+) {
+  try {
+    await signIn('credentials', {
+        ...Object.fromEntries(formData),
+        redirectTo: '/', 
+    })
+  } catch (error) {
+    if ((error as Error).message.includes('NEXT_REDIRECT')) {
+        throw error;
+    }
+    if (error instanceof AuthError) {
+      switch (error.type) {
+        case 'CredentialsSignin': return 'Credenciais inválidas. Verifique e-mail e senha.'
+        case 'CallbackRouteError': return 'Erro ao tentar login. Usuário inativo?'
+        default: return 'Algo deu errado. Tente novamente.'
+      }
+    }
+    throw error
+  }
+}
+
+// --- NOVO: Alternar Status do Projeto (Arquivar/Desarquivar) ---
+export async function toggleStatusProjeto(projetoId: string) {
+  const session = await auth()
+  if (!session?.user?.email) return
+
+  const usuarioLogado = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+  if (!usuarioLogado) return
+
+  // Valida que o projeto pertence ao workspace do usuário antes de alterar
+  const projeto = await prisma.projeto.findFirst({
+    where: { id: projetoId, workspace_id: usuarioLogado.workspace_id }
+  })
+  if (!projeto) return
+
+  await prisma.projeto.update({
+    where: { id: projetoId },
+    data: { ativo: !projeto.ativo }
+  })
+
+  revalidatePath('/')
+  revalidatePath('/projetos')
+  revalidatePath(`/projeto/${projetoId}`)
+  revalidatePath('/minhas-tarefas')
+  revalidatePath('/sprint')
+}
+
+// --- TAREFAS ---
+
+interface CriarTarefaDTO {
+  titulo: string
+  descricao: string
+  dt_vencimento: Date | null
+  projeto_id: string
+  coluna_id?: string
+  usuario_id: string | null
+  prioridade_id: number
+  dificuldade_id: number
+  recorrencia?: Recorrencia
+  dias_recorrencia?: string | null
+  dia_mes_recorrencia?: number | null
+}
+
+export async function criarTarefa(data: CriarTarefaDTO): Promise<ActionResult<{ id: string }>> {
+  const validacao = schemaCriarTarefa.safeParse(data)
+  if (!validacao.success) {
+    return { success: false, error: validacao.error.issues[0].message }
+  }
+
+  try {
+    let colunaId = data.coluna_id
+
+    if (!colunaId) {
+       const primeiraColuna = await prisma.projetoColuna.findFirst({
+          where: { projeto_id: data.projeto_id },
+          orderBy: { ordem: 'asc' }
+       })
+       if (primeiraColuna) colunaId = primeiraColuna.coluna_id
+    }
+
+    const novaTarefa = await prisma.tarefa.create({
+      data: {
+        titulo: data.titulo.toUpperCase(),
+        descricao: data.descricao,
+        prioridade_id: data.prioridade_id,
+        dificuldade_id: data.dificuldade_id,
+        concluida: false,
+        coluna_id: colunaId || undefined,
+        projeto_id: data.projeto_id,
+        usuario_id: data.usuario_id || null,
+        dt_vencimento: data.dt_vencimento,
+        recorrencia: data.recorrencia || 'NAO',
+        dias_recorrencia: data.dias_recorrencia ?? null,
+        dia_mes_recorrencia: data.dia_mes_recorrencia ?? null,
+      },
+    })
+
+    const session = await auth()
+    if (session?.user?.email) {
+        const userLog = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+        if (userLog) {
+            await prisma.historicoTarefa.create({
+                data: {
+                    tarefa_id: novaTarefa.id,
+                    usuario_id: userLog.id,
+                    campo: 'CRIACAO',
+                    valor_novo: novaTarefa.titulo
+                }
+            })
+        }
+    }
+
+    revalidatePath(`/projeto/${data.projeto_id}`)
+    revalidatePath(`/minhas-tarefas`)
+    revalidatePath(`/sprint`)
+
+    return { success: true, data: { id: novaTarefa.id } }
+  } catch {
+    return { success: false, error: 'Erro ao criar tarefa. Tente novamente.' }
+  }
+}
+
+interface AtualizarTarefaDTO {
+  titulo: string
+  descricao: string
+  dt_vencimento: Date | null
+  prioridade_id: number
+  dificuldade_id: number
+  usuario_id: string | null
+  coluna_id?: string
+  recorrencia?: Recorrencia
+  dias_recorrencia?: string | null
+  dia_mes_recorrencia?: number | null
+}
+
+export async function atualizarTarefa(
+  tarefaId: string, 
+  data: AtualizarTarefaDTO,
+  projetoId: string
+) {
+  const session = await auth()
+  if (!session?.user?.email) return
+
+  const quemAlterou = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+  if (!quemAlterou) return
+
+  const tarefaAntiga = await prisma.tarefa.findUnique({
+      where: { id: tarefaId },
+      include: { prioridade: true, dificuldade: true, usuario: true, coluna: true }
+  })
+  if (!tarefaAntiga) return
+
+  await prisma.tarefa.update({
+    where: { id: tarefaId },
+    data: {
+      titulo: data.titulo,
+      descricao: data.descricao,
+      prioridade_id: data.prioridade_id,
+      dificuldade_id: data.dificuldade_id,
+      usuario_id: data.usuario_id || null, 
+      dt_vencimento: data.dt_vencimento,
+      coluna_id: data.coluna_id,
+      recorrencia: data.recorrencia,
+      dias_recorrencia: data.dias_recorrencia ?? null,
+      dia_mes_recorrencia: data.dia_mes_recorrencia ?? null,
+    }
+  })
+
+  const logsParaCriar = []
+
+  if (tarefaAntiga.titulo !== data.titulo) {
+      logsParaCriar.push({ campo: CampoAlterado.TITULO, antigo: tarefaAntiga.titulo, novo: data.titulo })
+  }
+  if ((tarefaAntiga.descricao || '') !== (data.descricao || '')) {
+      logsParaCriar.push({ campo: CampoAlterado.DESCRICAO, antigo: null, novo: 'Alterada' })
+  }
+  const dataAntigaISO = tarefaAntiga.dt_vencimento?.toISOString()
+  const dataNovaISO = data.dt_vencimento?.toISOString()
+  if (dataAntigaISO !== dataNovaISO) {
+      logsParaCriar.push({ 
+          campo: CampoAlterado.DT_VENCIMENTO, 
+          antigo: tarefaAntiga.dt_vencimento ? tarefaAntiga.dt_vencimento.toLocaleDateString('pt-BR') : 'Sem data', 
+          novo: data.dt_vencimento ? data.dt_vencimento.toLocaleDateString('pt-BR') : 'Sem data' 
+      })
+  }
+  if (tarefaAntiga.prioridade_id !== data.prioridade_id) {
+      logsParaCriar.push({ campo: CampoAlterado.PRIORIDADE, antigo: tarefaAntiga.prioridade.nome, novo: data.prioridade_id.toString() })
+  }
+  if (tarefaAntiga.usuario_id !== data.usuario_id) {
+      logsParaCriar.push({ 
+          campo: CampoAlterado.RESPONSAVEL, 
+          antigo: tarefaAntiga.usuario?.nome || 'Sem dono', 
+          novo: data.usuario_id ? 'Novo Responsável' : 'Sem dono' 
+      })
+  }
+  if (tarefaAntiga.coluna_id !== data.coluna_id) {
+     logsParaCriar.push({ 
+         campo: CampoAlterado.COLUNA, 
+         antigo: tarefaAntiga.coluna?.nome || 'N/A', 
+         novo: 'Nova Etapa' 
+     })
+  }
+
+  if (logsParaCriar.length > 0) {
+      await prisma.historicoTarefa.createMany({
+          data: logsParaCriar.map(log => ({
+              tarefa_id: tarefaId,
+              usuario_id: quemAlterou.id,
+              campo: log.campo,
+              valor_antigo: log.antigo,
+              valor_novo: log.novo,
+              dt_evento: new Date()
+          }))
+      })
+  }
+
+  revalidatePath(`/projeto/${projetoId}`)
+  revalidatePath('/minhas-tarefas')
+  revalidatePath('/')
+}
+
+export async function concluirTarefaComComentario(tarefaId: string, comentario: string, projetoId: string, usuarioId: string) {
+  const tarefaOriginal = await prisma.tarefa.findUnique({ where: { id: tarefaId } });
+  
+  await prisma.tarefa.update({
+    where: { id: tarefaId },
+    data: { concluida: true, dt_conclusao: new Date() }
+  })
+
+  await prisma.historicoTarefa.create({
+      data: {
+          tarefa_id: tarefaId,
+          usuario_id: usuarioId,
+          campo: 'CONCLUSAO',
+          valor_novo: 'Comentário: ' + comentario
+      }
+  })
+
+  if (comentario) {
+    await prisma.comentario.create({
+      data: { texto: `🏁 ENCERRAMENTO: ${comentario}`, tarefa_id: tarefaId, usuario_id: usuarioId }
+    })
+  }
+
+  if (tarefaOriginal && tarefaOriginal.recorrencia !== 'NAO' && tarefaOriginal.dt_vencimento) {
+      await prisma.tarefa.create({
+          data: {
+              titulo: tarefaOriginal.titulo,
+              descricao: tarefaOriginal.descricao,
+              projeto_id: tarefaOriginal.projeto_id,
+              usuario_id: tarefaOriginal.usuario_id,
+              prioridade_id: tarefaOriginal.prioridade_id,
+              dificuldade_id: tarefaOriginal.dificuldade_id,
+              coluna_id: tarefaOriginal.coluna_id,
+              recorrencia: tarefaOriginal.recorrencia,
+              dias_recorrencia: tarefaOriginal.dias_recorrencia,
+              dia_mes_recorrencia: tarefaOriginal.dia_mes_recorrencia,
+              dt_vencimento: calcularProximaData(tarefaOriginal.recorrencia, tarefaOriginal.dt_vencimento, tarefaOriginal.dias_recorrencia, tarefaOriginal.dia_mes_recorrencia),
+              concluida: false
+          }
+      })
+  }
+
+  revalidatePath(`/projeto/${projetoId}`)
+  revalidatePath(`/minhas-tarefas`)
+  revalidatePath(`/sprint`)
+}
+
+export async function adicionarComentario(tarefaId: string, texto: string, imagemUrl?: string | null) {
+  const session = await auth()
+  if (!session?.user?.email) return null
+  
+  const usuario = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+  if (!texto && !imagemUrl) return null // Impede comentário vazio
+  if (!tarefaId || !usuario) return null
+
+  const novoComentario = await prisma.comentario.create({
+    data: { 
+        texto: texto || "", // Garante string vazia se for só imagem
+        tarefa_id: tarefaId, 
+        usuario_id: usuario.id,
+        imagemUrl: imagemUrl || null
+    },
+    include: { usuario: true }
+  })
+  
+  revalidatePath('/')
+  revalidatePath('/minhas-tarefas')
+  revalidatePath('/sprint')
+  
+  return novoComentario
+}
+
+export async function excluirComentario(comentarioId: string, usuarioSolicitanteId: string) {
+  'use server'
+
+  const comentario = await prisma.comentario.findUnique({
+    where: { id: comentarioId },
+    include: { usuario: true }
+  })
+
+  if (!comentario) {
+    throw new Error("Comentário não encontrado.")
+  }
+
+  const ehDono = comentario.usuario_id === usuarioSolicitanteId
+  const ehAdmin = false 
+
+  if (!ehDono && !ehAdmin) {
+    throw new Error("Você não tem permissão para excluir este comentário.")
+  }
+
+  await prisma.comentario.delete({
+    where: { id: comentarioId }
+  })
+
+  revalidatePath('/')
+  return true
+}
+
+export async function editarComentario(comentarioId: string, novoTexto: string, usuarioSolicitanteId: string) {
+  'use server'
+
+  const comentario = await prisma.comentario.findUnique({
+    where: { id: comentarioId }
+  })
+
+  if (!comentario) {
+    throw new Error("Comentário não encontrado.")
+  }
+
+  if (comentario.usuario_id !== usuarioSolicitanteId) {
+    throw new Error("Apenas o autor pode editar o comentário.")
+  }
+
+  await prisma.comentario.update({
+    where: { id: comentarioId },
+    data: { 
+      texto: novoTexto,
+      dt_update: new Date()
+    }
+  })
+
+  revalidatePath('/')
+  return true
+}
+
+export async function moverTarefaDeColuna(tarefaId: string, novaColunaId: string, projetoId: string) {
+  const session = await auth()
+  
+  const tarefaAntiga = await prisma.tarefa.findUnique({ 
+      where: { id: tarefaId },
+      include: { coluna: true }
+  })
+
+  if (!tarefaAntiga) return
+
+  if (tarefaAntiga.coluna_id !== novaColunaId) {
+      
+      await prisma.tarefa.update({
+        where: { id: tarefaId },
+        data: { coluna_id: novaColunaId }
+      })
+
+      if (session?.user?.email) {
+          const quemMoveu = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+          if (quemMoveu) {
+              const novaColunaNome = await prisma.coluna.findUnique({ where: { id: novaColunaId }})
+
+              await prisma.historicoTarefa.create({
+                  data: {
+                      tarefa_id: tarefaId,
+                      usuario_id: quemMoveu.id,
+                      campo: 'COLUNA',
+                      valor_antigo: tarefaAntiga.coluna?.nome || 'N/A',
+                      valor_novo: novaColunaNome?.nome || 'Nova Coluna'
+                  }
+              })
+          }
+      }
+  }
+
+  revalidatePath(`/projeto/${projetoId}`)
+}
+
+export async function toggleConcluida(tarefaId: string, isConcluida: boolean, projetoId: string) {
+  const session = await auth()
+
+  const tarefaAtualizada = await prisma.tarefa.update({
+    where: { id: tarefaId },
+    data: { concluida: isConcluida, dt_conclusao: isConcluida ? new Date() : null }
+  })
+
+  if (session?.user?.email) {
+      const quemFez = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+      if (quemFez) {
+          await prisma.historicoTarefa.create({
+              data: {
+                  tarefa_id: tarefaId,
+                  usuario_id: quemFez.id,
+                  campo: isConcluida ? 'CONCLUSAO' : 'REABERTURA',
+                  valor_novo: isConcluida ? 'Concluída via Checkbox' : 'Reaberta'
+              }
+          })
+      }
+  }
+
+  if (isConcluida && tarefaAtualizada.recorrencia !== 'NAO' && tarefaAtualizada.dt_vencimento) {
+      await prisma.tarefa.create({
+          data: {
+              titulo: tarefaAtualizada.titulo,
+              descricao: tarefaAtualizada.descricao,
+              projeto_id: tarefaAtualizada.projeto_id,
+              usuario_id: tarefaAtualizada.usuario_id,
+              prioridade_id: tarefaAtualizada.prioridade_id,
+              dificuldade_id: tarefaAtualizada.dificuldade_id,
+              coluna_id: tarefaAtualizada.coluna_id,
+              recorrencia: tarefaAtualizada.recorrencia,
+              dias_recorrencia: tarefaAtualizada.dias_recorrencia,
+              dia_mes_recorrencia: tarefaAtualizada.dia_mes_recorrencia,
+              dt_vencimento: calcularProximaData(tarefaAtualizada.recorrencia, tarefaAtualizada.dt_vencimento, tarefaAtualizada.dias_recorrencia, tarefaAtualizada.dia_mes_recorrencia),
+              concluida: false
+          }
+      })
+  }
+
+  revalidatePath(`/projeto/${projetoId}`)
+  revalidatePath(`/minhas-tarefas`)
+  revalidatePath(`/sprint`)
+}
+
+export async function excluirTarefa(tarefaId: string, projetoId: string) {
+  await prisma.comentario.deleteMany({ where: { tarefa_id: tarefaId } })
+  await prisma.historicoTarefa.deleteMany({ where: { tarefa_id: tarefaId } })
+
+  await prisma.tarefa.delete({ where: { id: tarefaId } })
+  
+  revalidatePath(`/projeto/${projetoId}`)
+  revalidatePath(`/minhas-tarefas`)
+  revalidatePath(`/sprint`)
+  revalidatePath('/')
+}
+
+export async function atualizarDataTarefa(tarefaId: string, novaData: Date, projetoId: string) {
+  const session = await auth()
+  
+  const tarefaAntiga = await prisma.tarefa.findUnique({ where: { id: tarefaId } })
+
+  await prisma.tarefa.update({ where: { id: tarefaId }, data: { dt_vencimento: novaData } })
+
+  if (session?.user?.email && tarefaAntiga) {
+      const quemFez = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+      if (quemFez) {
+          await prisma.historicoTarefa.create({
+              data: {
+                  tarefa_id: tarefaId,
+                  usuario_id: quemFez.id,
+                  campo: 'DT_VENCIMENTO',
+                  valor_antigo: tarefaAntiga.dt_vencimento?.toLocaleDateString('pt-BR'),
+                  valor_novo: novaData.toLocaleDateString('pt-BR')
+              }
+          })
+      }
+  }
+
+  revalidatePath(`/projeto/${projetoId}`)
+  revalidatePath(`/minhas-tarefas`)
+  revalidatePath(`/sprint`)
+}
+
+// --- BUSCA COLUNAS DA EQUIPE ---
+export async function getColunasDaEquipe(equipeId: string) {
+  if (!equipeId) return []
+  return await prisma.coluna.findMany({
+    where: { equipe_id: equipeId },
+    orderBy: { nome: 'asc' }
+  })
+}
+
+// --- CRIA COLUNA VINCULADA À EQUIPE ---
+export async function criarColuna(formData: FormData) {
+  const session = await auth()
+  if (!session?.user?.email) return
+
+  const usuarioLogado = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+  if (!usuarioLogado) return
+
+  const nome = formData.get('nome') as string
+  const equipeId = formData.get('equipeId') as string
+
+  if (!nome || !equipeId) return
+
+  // Valida que a equipe pertence ao workspace do usuário (nunca confiar no workspaceId do cliente)
+  const equipe = await prisma.equipe.findFirst({
+    where: { id: equipeId, workspace_id: usuarioLogado.workspace_id }
+  })
+  if (!equipe) return
+
+  await prisma.coluna.create({
+    data: {
+      nome,
+      workspace_id: usuarioLogado.workspace_id,
+      equipe_id: equipeId
+    }
+  })
+  revalidatePath(`/configuracoes/equipes/${equipeId}`)
+  revalidatePath('/', 'layout')
+}
+
+export async function criarProjeto(formData: FormData): Promise<ActionResult<{ id: string }>> {
+  const session = await auth()
+  if (!session?.user?.email) return { success: false, error: 'Não autenticado.' }
+
+  const usuarioLogado = await prisma.usuario.findUnique({
+      where: { email: session.user.email }
+  })
+  if (!usuarioLogado) return { success: false, error: 'Usuário não encontrado.' }
+
+  const usuarioId = usuarioLogado.id
+  const workspaceId = usuarioLogado.workspace_id
+  // ---------------------------------------------------------
+
+  const nome = formData.get('nome') as string
+  const descricao = formData.get('descricao') as string
+  const equipeId = formData.get('equipeId') as string
+  const responsavelId = (formData.get('responsavelId') as string) || null
+
+  // --- CAMPOS ONBLOX ---
+  const isTemplateOnblox = formData.get('isTemplateOnblox') === 'true'
+  
+  // Inteligência do ERP (Se for Outro, pega o campo de texto)
+  const erpSelect = formData.get('erpSelect') as string
+  const erpPersonalizado = formData.get('erpPersonalizado') as string
+  const erpFinal = erpSelect === 'Outro' ? erpPersonalizado : erpSelect
+
+  const dadosAcesso = formData.get('dadosAcesso') as string
+  const pacoteOnblox = formData.get('pacote_onblox') as string
+  const tipoIntegracao = formData.get('tipo_integracao') as string
+  
+  // Status e Pausa
+  const statusCliente = formData.get('status_cliente') as string || 'EM_ANDAMENTO'
+  const motivoPausa = formData.get('motivo_pausa') as string
+  const dataInicio = formData.get('data_inicio') as string
+  const dataPrevistaEntrega = formData.get('data_prevista_entrega') as string
+
+  const validacao = schemaCriarProjeto.safeParse({ nome, descricao })
+  if (!validacao.success) {
+    return { success: false, error: validacao.error.issues[0].message }
+  }
+
+  try {
+  // 1. Cria o Projeto
+  const projeto = await prisma.projeto.create({
+      data: {
+          nome,
+          descricao,
+          workspace_id: workspaceId,
+          usuario_id: responsavelId || usuarioId,
+          equipe_id: equipeId || null,
+          data_inicio: dataInicio ? new Date(dataInicio) : null,
+          data_prevista_entrega: dataPrevistaEntrega ? new Date(dataPrevistaEntrega) : null,
+          ...(isTemplateOnblox && {
+              fase_macro: 'MODELAGEM', 
+              erp: erpFinal,
+              dados_acesso: dadosAcesso,
+              pacote_onblox: pacoteOnblox,
+              tipo_integracao: tipoIntegracao,
+              status_cliente: statusCliente,
+              motivo_pausa: statusCliente === 'PAUSADO' ? motivoPausa : null
+          })
+      }
+  })
+
+  // 2. Se for uma Implantação Onblox, injeta as Colunas Padrão automaticamente!
+  if (isTemplateOnblox && equipeId) {
+      const colunasPadrao = [
+          { nome: 'MODELAGEM', cor: '#3b82f6' }, // Azul
+          { nome: 'CADASTROS BASICOS', cor: '#8b5cf6' }, // Roxo
+          { nome: 'GO LIVE DE PROCESSOS', cor: '#10b981' }, // Verde
+          { nome: 'ATIVIDADES DIA A DIA', cor: '#f59e0b' } // Laranja
+      ]
+
+      let ordem = 1;
+      for (const col of colunasPadrao) {
+          // A. Verifica se essa coluna já existe na biblioteca desta equipe
+          let colunaDb = await prisma.coluna.findFirst({
+              where: { nome: col.nome, equipe_id: equipeId, workspace_id: workspaceId }
+          })
+
+          // B. Se não existir, cadastra na biblioteca da equipe
+          if (!colunaDb) {
+              colunaDb = await prisma.coluna.create({
+                  data: {
+                      nome: col.nome,
+                      cor: col.cor,
+                      workspace_id: workspaceId,
+                      equipe_id: equipeId
+                  }
+              })
+          }
+
+          // C. Vincula a coluna ao Projeto Novo na ordem correta
+          await prisma.projetoColuna.create({
+              data: {
+                  projeto_id: projeto.id,
+                  coluna_id: colunaDb.id,
+                  ordem: ordem
+              }
+          })
+          ordem++;
+      }
+  }
+
+  // Atualiza as telas
+  if (equipeId) {
+      revalidatePath(`/equipe/${equipeId}`)
+  } else {
+      revalidatePath('/')
+  }
+  return { success: true, data: { id: projeto.id } }
+  } catch {
+    return { success: false, error: 'Erro ao criar projeto. Tente novamente.' }
+  }
+}
+
+export async function excluirColuna(formData: FormData) {
+  const id = formData.get('id') as string
+  await prisma.coluna.delete({ where: { id } })
+  revalidatePath('/configuracoes/colunas')
+}
+
+export async function vincularMultiplasColunas(formData: FormData) {
+    const projetoId = formData.get('projetoId') as string
+    const colunasIds = formData.getAll('colunasIds') as string[]
+    if (!projetoId || colunasIds.length === 0) return
+
+    // Busca em 2 queries paralelas (em vez do loop N+1 anterior)
+    const [ultimaColuna, jaVinculadas] = await Promise.all([
+        prisma.projetoColuna.findFirst({
+            where: { projeto_id: projetoId },
+            orderBy: { ordem: 'desc' },
+        }),
+        prisma.projetoColuna.findMany({
+            where: { projeto_id: projetoId, coluna_id: { in: colunasIds } },
+            select: { coluna_id: true },
+        }),
+    ])
+
+    const vinculadasSet = new Set(jaVinculadas.map(v => v.coluna_id))
+    const novasIds = colunasIds.filter(id => !vinculadasSet.has(id))
+
+    if (novasIds.length > 0) {
+        let proximaOrdem = (ultimaColuna?.ordem ?? 0) + 1
+        await prisma.projetoColuna.createMany({
+            data: novasIds.map(colId => ({
+                projeto_id: projetoId,
+                coluna_id: colId,
+                ordem: proximaOrdem++,
+            })),
+            skipDuplicates: true,
+        })
+    }
+
+    revalidatePath(`/projeto/${projetoId}`)
+}
+
+export async function desvincularColunaDoProjeto(formData: FormData) {
+    const projetoId = formData.get('projetoId') as string
+    const colunaId = formData.get('colunaId') as string
+    await prisma.projetoColuna.deleteMany({
+      where: { projeto_id: projetoId, coluna_id: colunaId }
+    })
+    revalidatePath(`/projeto/${projetoId}`)
+}
+
+export async function getProjetosRecentesSidebar(equipeId: string) {
+    if (!equipeId) return []
+    
+    return await prisma.projeto.findMany({
+      where: { 
+          equipe_id: equipeId,
+          ativo: true 
+      },
+      orderBy: { dt_acesso: 'desc' },
+      take: 9
+    })
+}
+
+export async function getUsuariosDoWorkspace() {
+  const session = await auth()
+  if (!session?.user?.email) return []
+
+  const solicitante = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+  
+  if (solicitante?.role !== 'OWNER') return []
+
+  return await prisma.usuario.findMany({
+    where: { workspace_id: solicitante.workspace_id },
+    orderBy: { nome: 'asc' }
+  })
+}
+
+export async function criarNovoUsuario(formData: FormData) {
+  const session = await auth()
+  if (!session?.user?.email) return { erro: 'Sem permissão' }
+
+  const solicitante = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+  
+  if (solicitante?.role !== 'OWNER') {
+    return { erro: 'Apenas administradores podem criar usuários.' }
+  }
+
+  const nome = formData.get('nome') as string
+  const email = formData.get('email') as string
+  const senha = formData.get('senha') as string
+  const cargo = formData.get('cargo') as string
+  let role = formData.get('role') as string
+  if (role !== 'MANAGER') role = 'MEMBER'
+
+  const validacao = schemaCriarUsuario.safeParse({ nome, email, senha, cargo })
+  if (!validacao.success) {
+    return { erro: validacao.error.issues[0].message }
+  }
+
+  const existe = await prisma.usuario.findUnique({ where: { email } })
+  if (existe) return { erro: 'E-mail já cadastrado.' }
+
+  const senhaHash = await bcrypt.hash(senha, 10)
+
+  await prisma.usuario.create({
+    data: {
+      nome,
+      email,
+      senha: senhaHash,
+      cargo: cargo || 'Colaborador',
+      role: role, 
+      ativo: true,
+      workspace_id: solicitante.workspace_id!
+    }
+  })
+
+  revalidatePath('/configuracoes/usuarios')
+  return { sucesso: true }
+}
+
+export async function toggleStatusUsuario(usuarioAlvoId: string) {
+  const session = await auth()
+  if (!session?.user?.email) return
+
+  const solicitante = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+  if (solicitante?.role !== 'OWNER') return
+
+  const alvo = await prisma.usuario.findUnique({ where: { id: usuarioAlvoId } })
+  if (!alvo) return
+
+  if (alvo.id === solicitante.id) return 
+
+  await prisma.usuario.update({
+    where: { id: usuarioAlvoId },
+    data: { ativo: !alvo.ativo }
+  })
+
+  revalidatePath('/configuracoes/usuarios')
+}
+
+// --- NOVA FUNÇÃO: ALTERAR SENHA (OWNER) ---
+export async function alterarSenhaUsuario(usuarioId: string, novaSenha: string) {
+  const session = await auth()
+  
+  // 1. Verificação de Segurança
+  const solicitante = await prisma.usuario.findUnique({ where: { email: session?.user?.email || '' } })
+  if (solicitante?.role !== 'OWNER') {
+      throw new Error("Apenas o OWNER pode alterar senhas.")
+  }
+
+  // 2. Validação
+  if (!novaSenha || novaSenha.trim() === '') {
+      throw new Error("A senha não pode ser vazia.")
+  }
+
+  // 3. Hash
+  const hashedPassword = await bcrypt.hash(novaSenha, 10)
+
+  // 4. Update
+  await prisma.usuario.update({
+    where: { id: usuarioId },
+    data: { senha: hashedPassword }
+  })
+
+  revalidatePath('/configuracoes/usuarios')
+  return { success: true }
+}
+
+export async function reordenarColunas(projetoId: string, colunasIds: string[]) {
+  try {
+    await prisma.$transaction(
+      colunasIds.map((colunaId, index) => 
+        prisma.projetoColuna.update({
+          where: {
+            projeto_id_coluna_id: {
+              projeto_id: projetoId,
+              coluna_id: colunaId
+            }
+          },
+          data: { ordem: index + 1 }
+        })
+      )
+    )
+    revalidatePath(`/projeto/${projetoId}`)
+  } catch {
+    // ignore
+  }
+}
+
+export async function salvarAnexoNoBanco(dados: {
+    nome: string,
+    url: string,
+    key: string,
+    tamanho: number,
+    tarefaId: string
+}) {
+    'use server'
+    
+    const novoAnexo = await prisma.anexo.create({
+        data: {
+            nome: dados.nome,
+            url: dados.url,
+            key: dados.key,
+            tamanho: dados.tamanho,
+            tarefa_id: dados.tarefaId
+        }
+    })
+
+    revalidatePath('/') 
+    return novoAnexo
+}
+
+export async function excluirAnexo(anexoId: string) {
+    'use server'
+
+    const session = await auth() 
+
+    const anexo = await prisma.anexo.findUnique({
+        where: { id: anexoId },
+        include: { tarefa: true } 
+    })
+
+    if (!anexo) return
+
+    try {
+        await utapi.deleteFiles(anexo.key)
+    } catch {
+        // Falha silenciosa: o arquivo pode não existir no storage, mas o registro é removido do banco
+    }
+
+    await prisma.anexo.delete({ where: { id: anexoId } })
+
+    if (session?.user?.email) {
+        const usuario = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+        
+        if (usuario) {
+            await prisma.historicoTarefa.create({
+                data: {
+                    tarefa_id: anexo.tarefa_id,
+                    usuario_id: usuario.id,
+                    campo: 'ANEXO_REMOVIDO',
+                    valor_antigo: anexo.nome,
+                    valor_novo: 'Excluído'
+                }
+            })
+        }
+    }
+    
+    revalidatePath('/')
+}
+
+export async function atualizarImagemProjeto(projetoId: string, novaUrlImagem: string) {
+    'use server'
+    
+    const projetoAntigo = await prisma.projeto.findUnique({
+        where: { id: projetoId },
+        select: { imagem: true }
+    })
+
+    if (projetoAntigo?.imagem) {
+        try {
+            const keyAntiga = projetoAntigo.imagem.split('/f/')[1]
+
+            if (keyAntiga) {
+                await utapi.deleteFiles(keyAntiga)
+            }
+        } catch {
+            // Falha silenciosa: imagem antiga pode não existir no storage
+        }
+    }
+
+    await prisma.projeto.update({
+        where: { id: projetoId },
+        data: { imagem: novaUrlImagem }
+    })
+    
+    revalidatePath('/projetos')
+    revalidatePath('/')
+    revalidatePath(`/projeto/${projetoId}`)
+}
+
+
+export async function criarEquipe(formData: FormData) {
+  const session = await auth()
+  if (!session?.user?.email) return // Retorno vazio (void) para satisfazer o TS
+
+  const usuarioLogado = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+  if (usuarioLogado?.role !== 'OWNER') return // Retorno vazio (void)
+
+  const nome = formData.get('nome') as string
+  if (!nome) return // Retorno vazio (void)
+
+  // Cria a equipe
+  const novaEquipe = await prisma.equipe.create({
+      data: {
+          nome,
+          workspace_id: usuarioLogado.workspace_id!
+      }
+  })
+
+  // Já vincula o criador (OWNER) como LIDER desta nova equipe
+  await prisma.equipeUsuario.create({
+      data: {
+          equipe_id: novaEquipe.id,
+          usuario_id: usuarioLogado.id,
+          role: 'LIDER'
+      }
+  })
+
+  revalidatePath('/configuracoes/equipes')
+  revalidatePath('/', 'layout') // Atualiza a Topbar globalmente
+}
+
+// --- GESTÃO DE DETALHES DA EQUIPE ---
+
+export async function atualizarNomeEquipe(equipeId: string, novoNome: string) {
+  if (!equipeId || !novoNome) return
+  await prisma.equipe.update({
+      where: { id: equipeId },
+      data: { nome: novoNome }
+  })
+  revalidatePath('/configuracoes/equipes')
+  revalidatePath('/', 'layout')
+}
+
+export async function adicionarMembroEquipe(formData: FormData) {
+  const session = await auth()
+  if (!session?.user?.email) return
+
+  const usuarioLogado = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+  if (!usuarioLogado || !['OWNER', 'MANAGER'].includes(usuarioLogado.role)) return
+
+  const equipeId = formData.get('equipeId') as string
+  const usuarioId = formData.get('usuarioId') as string
+
+  if (!equipeId || !usuarioId) return
+
+  // Valida que a equipe pertence ao workspace do usuário
+  const equipe = await prisma.equipe.findFirst({
+    where: { id: equipeId, workspace_id: usuarioLogado.workspace_id }
+  })
+  if (!equipe) return
+
+  const existe = await prisma.equipeUsuario.findFirst({
+      where: { equipe_id: equipeId, usuario_id: usuarioId }
+  })
+
+  if (!existe) {
+      await prisma.equipeUsuario.create({
+          data: { equipe_id: equipeId, usuario_id: usuarioId, role: 'MEMBER' }
+      })
+  }
+  revalidatePath(`/configuracoes/equipes/${equipeId}`)
+}
+
+export async function removerMembroEquipe(formData: FormData) {
+  const session = await auth()
+  if (!session?.user?.email) return
+
+  const usuarioLogado = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+  if (!usuarioLogado || !['OWNER', 'MANAGER'].includes(usuarioLogado.role)) return
+
+  const equipeId = formData.get('equipeId') as string
+  const usuarioId = formData.get('usuarioId') as string
+
+  if (!equipeId || !usuarioId) return
+
+  await prisma.equipeUsuario.deleteMany({
+      where: { equipe_id: equipeId, usuario_id: usuarioId }
+  })
+  revalidatePath(`/configuracoes/equipes/${equipeId}`)
+}
+
+
+// --- GESTÃO DE PROJETOS (EDITAR / EXCLUIR) ---
+
+export async function editarProjeto(formData: FormData): Promise<ActionResult> {
+  const session = await auth()
+  if (!session?.user?.email) return { success: false, error: 'Não autenticado.' }
+
+  const usuarioLogado = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+  if (!usuarioLogado) return { success: false, error: 'Usuário não encontrado.' }
+
+  const id = formData.get('id') as string
+  const nome = formData.get('nome') as string
+  const descricao = formData.get('descricao') as string
+  const equipeId = formData.get('equipeId') as string
+
+  const erp = formData.get('erp') as string
+  const dadosAcesso = formData.get('dadosAcesso') as string
+  const pacoteOnblox = formData.get('pacote_onblox') as string
+  const tipoIntegracao = formData.get('tipo_integracao') as string
+  const statusCliente = formData.get('status_cliente') as string
+  const motivoPausa = formData.get('motivo_pausa') as string
+  const responsavelId = formData.get('responsavelId') as string | null
+  const dataInicio = formData.get('data_inicio') as string
+  const dataPrevistaEntrega = formData.get('data_prevista_entrega') as string
+
+  if (!id || !nome) return { success: false, error: 'Dados obrigatórios ausentes.' }
+
+  // Valida que o projeto pertence ao workspace do usuário
+  const projeto = await prisma.projeto.findFirst({
+    where: { id, workspace_id: usuarioLogado.workspace_id }
+  })
+  if (!projeto) return { success: false, error: 'Projeto não encontrado.' }
+
+  try {
+    await prisma.projeto.update({
+        where: { id },
+        data: {
+            nome,
+            descricao,
+            erp,
+            dados_acesso: dadosAcesso,
+            pacote_onblox: pacoteOnblox,
+            tipo_integracao: tipoIntegracao,
+            status_cliente: statusCliente,
+            motivo_pausa: statusCliente === 'PAUSADO' ? motivoPausa : null,
+            data_inicio: dataInicio ? new Date(dataInicio) : null,
+            data_prevista_entrega: dataPrevistaEntrega ? new Date(dataPrevistaEntrega) : null,
+            ...(responsavelId && { usuario_id: responsavelId })
+        }
+    })
+
+    if (equipeId) {
+        revalidatePath(`/equipe/${equipeId}/projeto/${id}`)
+        revalidatePath(`/equipe/${equipeId}/portfolio`)
+    }
+    return { success: true, data: undefined }
+  } catch {
+    return { success: false, error: 'Erro ao salvar projeto. Tente novamente.' }
+  }
+}
+
+export async function excluirProjetoCompleto(projetoId: string) {
+  // 1. Busca todas as tarefas do projeto para limpar as dependências
+  const tarefas = await prisma.tarefa.findMany({ 
+      where: { projeto_id: projetoId }, 
+      select: { id: true } 
+  })
+  const tarefaIds = tarefas.map(t => t.id)
+
+  // 2. Limpa tudo em cascata para não dar erro no banco
+  if (tarefaIds.length > 0) {
+      await prisma.comentario.deleteMany({ where: { tarefa_id: { in: tarefaIds } } })
+      await prisma.historicoTarefa.deleteMany({ where: { tarefa_id: { in: tarefaIds } } })
+      await prisma.anexo.deleteMany({ where: { tarefa_id: { in: tarefaIds } } })
+      await prisma.tarefa.deleteMany({ where: { projeto_id: projetoId } })
+  }
+
+  // 3. Limpa as colunas vinculadas e finalmente o projeto
+  await prisma.projetoColuna.deleteMany({ where: { projeto_id: projetoId } })
+  await prisma.projeto.delete({ where: { id: projetoId } })
+
+  revalidatePath('/', 'layout')
+  return { success: true }
+}
+
+// --- EXCLUSÃO DE EQUIPA (ZONA DE PERIGO) ---
+
+export async function excluirEquipe(equipeId: string) {
+  const session = await auth()
+  if (!session?.user?.email) return { erro: 'Sem permissão' }
+
+  const usuarioLogado = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+  if (usuarioLogado?.role !== 'OWNER') return { erro: 'Apenas admins podem excluir equipas' }
+
+  // 1. Procura todos os projetos desta equipa
+  const projetos = await prisma.projeto.findMany({ 
+      where: { equipe_id: equipeId }, 
+      select: { id: true } 
+  })
+  const projetosIds = projetos.map(p => p.id)
+
+  // 2. Se houver projetos, limpa tudo o que está dentro deles
+  if (projetosIds.length > 0) {
+      const tarefas = await prisma.tarefa.findMany({ 
+          where: { projeto_id: { in: projetosIds } }, 
+          select: { id: true } 
+      })
+      const tarefasIds = tarefas.map(t => t.id)
+
+      if (tarefasIds.length > 0) {
+          await prisma.comentario.deleteMany({ where: { tarefa_id: { in: tarefasIds } } })
+          await prisma.historicoTarefa.deleteMany({ where: { tarefa_id: { in: tarefasIds } } })
+          await prisma.anexo.deleteMany({ where: { tarefa_id: { in: tarefasIds } } })
+          await prisma.tarefa.deleteMany({ where: { projeto_id: { in: projetosIds } } })
+      }
+
+      await prisma.projetoColuna.deleteMany({ where: { projeto_id: { in: projetosIds } } })
+      await prisma.projeto.deleteMany({ where: { equipe_id: equipeId } })
+  }
+
+  // 3. Apaga as colunas (etapas) exclusivas da equipa
+  await prisma.coluna.deleteMany({ where: { equipe_id: equipeId } })
+
+  // 4. Remove os utilizadores da equipa
+  await prisma.equipeUsuario.deleteMany({ where: { equipe_id: equipeId } })
+
+  // 5. Finalmente, apaga a equipa
+  await prisma.equipe.delete({ where: { id: equipeId } })
+
+  revalidatePath('/configuracoes/equipes')
+  revalidatePath('/', 'layout')
+  
+  return { sucesso: true }
+}
+
+// ==========================================
+// MOTOR DE TEMPLATES (PACOTES DE TAREFAS)
+// ==========================================
+
+export async function criarPacoteTemplate(formData: FormData) {
+  const equipe_id = formData.get('equipeId') as string
+  const nome = formData.get('nome') as string
+  const descricao = formData.get('descricao') as string
+
+  if (!equipe_id || !nome) return
+
+  await prisma.pacoteTemplate.create({
+      data: { equipe_id, nome, descricao }
+  })
+  revalidatePath(`/configuracoes/equipes/${equipe_id}`)
+}
+
+export async function excluirPacoteTemplate(formData: FormData) {
+  const pacote_id = formData.get('pacoteId') as string
+  const equipe_id = formData.get('equipeId') as string
+
+  if (!pacote_id) return
+
+  // Como colocamos onDelete: Cascade no schema, apagar o pacote já apaga as tarefas dele!
+  await prisma.pacoteTemplate.delete({
+      where: { id: pacote_id }
+  })
+  revalidatePath(`/configuracoes/equipes/${equipe_id}`)
+}
+
+export async function adicionarTarefaTemplate(formData: FormData) {
+  const pacote_id = formData.get('pacoteId') as string
+  const equipe_id = formData.get('equipeId') as string
+  const titulo = formData.get('titulo') as string
+  const descricao = formData.get('descricao') as string
+
+  if (!pacote_id || !titulo) return
+
+  await prisma.tarefaTemplate.create({
+      data: { pacote_id, titulo, descricao }
+  })
+  revalidatePath(`/configuracoes/equipes/${equipe_id}`)
+}
+
+export async function removerTarefaTemplate(formData: FormData) {
+  const tarefa_id = formData.get('tarefaId') as string
+  const equipe_id = formData.get('equipeId') as string
+
+  if (!tarefa_id) return
+
+  await prisma.tarefaTemplate.delete({
+      where: { id: tarefa_id }
+  })
+  revalidatePath(`/configuracoes/equipes/${equipe_id}`)
+}
+
+// ==========================================
+// INJEÇÃO DE PACOTES (O BOTÃO MÁGICO)
+// ==========================================
+
+export async function importarPacoteTarefas(formData: FormData): Promise<ActionResult<{ count: number }>> {
+  const pacoteId = formData.get('pacoteId') as string
+  const projetoId = formData.get('projetoId') as string
+  const colunaId = formData.get('colunaId') as string
+  const equipeId = formData.get('equipeId') as string
+
+  const usuarioId = formData.get('usuarioId') as string
+  const dtVencimento = formData.get('dtVencimento') as string
+  const prioridadeId = formData.get('prioridadeId') as string
+  const dificuldadeId = formData.get('dificuldadeId') as string
+
+  if (!pacoteId || !projetoId || !colunaId) {
+    return { success: false, error: 'Dados obrigatórios ausentes.' }
+  }
+
+  try {
+    const tarefasTemplate = await prisma.tarefaTemplate.findMany({
+        where: { pacote_id: pacoteId },
+        orderBy: { ordem: 'asc' }
+    })
+
+    if (tarefasTemplate.length === 0) {
+      return { success: false, error: 'O pacote não possui tarefas.' }
+    }
+
+    let dataIso = null
+    if (dtVencimento) {
+        const [ano, mes, dia] = dtVencimento.split('-').map(Number)
+        dataIso = new Date(ano, mes - 1, dia, 12, 0, 0)
+    }
+
+    const novasTarefas = tarefasTemplate.map((t, index) => ({
+        titulo: t.titulo,
+        descricao: t.descricao,
+        projeto_id: projetoId,
+        coluna_id: colunaId,
+        usuario_id: usuarioId ? usuarioId : null,
+        dt_vencimento: dataIso,
+        prioridade_id: prioridadeId ? parseInt(prioridadeId) : t.prioridade_id,
+        dificuldade_id: dificuldadeId ? parseInt(dificuldadeId) : t.dificuldade_id,
+        ordem: t.ordem ?? (index + 1)
+    }))
+
+    const resultado = await prisma.tarefa.createMany({ data: novasTarefas })
+
+    revalidatePath(`/equipe/${equipeId}/projeto/${projetoId}`)
+    return { success: true, data: { count: resultado.count } }
+  } catch {
+    return { success: false, error: 'Erro ao importar pacote. Tente novamente.' }
+  }
+}
+
+export async function editarTarefaTemplate(formData: FormData) {
+  const tarefa_id = formData.get('tarefaId') as string
+  const equipe_id = formData.get('equipeId') as string
+  const titulo = formData.get('titulo') as string
+  const descricao = formData.get('descricao') as string
+
+  if (!tarefa_id || !titulo) return
+
+  await prisma.tarefaTemplate.update({
+      where: { id: tarefa_id },
+      data: { titulo, descricao }
+  })
+  revalidatePath(`/configuracoes/equipes/${equipe_id}`)
+}
+
+
+export async function atualizarFaseMacro(formData: FormData) {
+  const projetoId = formData.get('projetoId') as string
+  const novaFase = formData.get('novaFase') as string
+  const equipeId = formData.get('equipeId') as string
+
+  if (!projetoId || !novaFase) return
+
+  await prisma.projeto.update({
+      where: { id: projetoId },
+      data: { fase_macro: novaFase }
+  })
+  
+  revalidatePath(`/equipe/${equipeId}/portfolio`)
+}
+
+export async function atualizarOrdemTarefasPadrao(tarefas: { id: string, ordem: number }[], equipeId: string) {
+  if (!tarefas || tarefas.length === 0) return
+
+  // Usamos uma transação para garantir que todas atualizem juntas
+  await prisma.$transaction(
+    tarefas.map((t) => 
+      prisma.tarefaTemplate.update({ // Ajuste o nome do model se o seu for diferente
+        where: { id: t.id },
+        data: { ordem: t.ordem }
+      })
+    )
+  )
+  
+  // Revalida a página de configurações
+  revalidatePath(`/equipe/${equipeId}/configuracoes`)
+}
+
+// 2. Reordena as tarefas reais dentro da coluna do Kanban
+export async function atualizarOrdemTarefas(tarefas: { id: string, ordem: number }[], projetoId: string, equipeId: string) {
+  if (!tarefas || tarefas.length === 0) return
+
+  await prisma.$transaction(
+    tarefas.map((t) => 
+      prisma.tarefa.update({
+        where: { id: t.id },
+        data: { ordem: t.ordem }
+      })
+    )
+  )
+  
+  revalidatePath(`/equipe/${equipeId}/projeto/${projetoId}`)
+}
+
+// Adicione isso no final do seu app/actions.ts
+
+export async function reordenarTarefasTemplate(
+  tarefasAtualizadas: { id: string, ordem: number, pacote_id: string }[], 
+  equipeId: string
+) {
+  if (!tarefasAtualizadas || tarefasAtualizadas.length === 0) return
+
+  // Atualiza a ordem e o pacote_id (caso tenha mudado de pacote) de todas as tarefas afetadas
+  await prisma.$transaction(
+      tarefasAtualizadas.map((t) => 
+          prisma.tarefaTemplate.update({
+              where: { id: t.id },
+              data: { ordem: t.ordem, pacote_id: t.pacote_id }
+          })
+      )
+  )
+  
+  revalidatePath(`/configuracoes/equipes/${equipeId}`)
+}
+// ==========================================
+// DATAS DE ETAPAS DO PROJETO
+// ==========================================
+
+export async function atualizarDatasEtapa(
+  projetoId: string,
+  colunaId: string,
+  dataInicio: string | null,
+  dataFim: string | null,
+  equipeId: string
+) {
+  await prisma.projetoColuna.update({
+    where: { projeto_id_coluna_id: { projeto_id: projetoId, coluna_id: colunaId } },
+    data: {
+      data_inicio: dataInicio ? new Date(dataInicio) : null,
+      data_fim: dataFim ? new Date(dataFim) : null
+    }
+  })
+  revalidatePath(`/equipe/${equipeId}/projeto/${projetoId}`)
+  revalidatePath(`/equipe/${equipeId}/relatorio`)
+}
+
+// ==========================================
+// RECURSOS DA EQUIPE (LINKS / DOCUMENTAÇÃO)
+// ==========================================
+
+export async function criarRecurso(formData: FormData): Promise<ActionResult> {
+  const session = await auth()
+  if (!session?.user?.email) return { success: false, error: 'Não autenticado.' }
+
+  const equipeId = formData.get('equipeId') as string
+  const titulo = formData.get('titulo') as string
+  const url = formData.get('url') as string
+  const descricao = formData.get('descricao') as string
+  const categoria = formData.get('categoria') as string
+  const tipo = (formData.get('tipo') as string) || 'LINK'
+  const arquivoNome = formData.get('arquivo_nome') as string
+
+  if (!titulo || !url) return { success: false, error: 'Título e URL são obrigatórios.' }
+
+  try {
+    const count = await prisma.recursoEquipe.count({ where: { equipe_id: equipeId } })
+    await prisma.recursoEquipe.create({
+      data: { equipe_id: equipeId, titulo, url, descricao: descricao || null, categoria: categoria || null, icone: null, tipo, arquivo_nome: arquivoNome || null, ordem: count }
+    })
+    revalidatePath(`/equipe/${equipeId}/recursos`)
+    return { success: true, data: undefined }
+  } catch {
+    return { success: false, error: 'Erro ao criar recurso.' }
+  }
+}
+
+export async function editarRecurso(formData: FormData): Promise<ActionResult> {
+  const session = await auth()
+  if (!session?.user?.email) return { success: false, error: 'Não autenticado.' }
+
+  const id = formData.get('id') as string
+  const equipeId = formData.get('equipeId') as string
+  const titulo = formData.get('titulo') as string
+  const url = formData.get('url') as string
+  const descricao = formData.get('descricao') as string
+  const categoria = formData.get('categoria') as string
+  const tipo = (formData.get('tipo') as string) || 'LINK'
+  const arquivoNome = formData.get('arquivo_nome') as string
+
+  if (!id || !titulo || !url) return { success: false, error: 'Dados obrigatórios ausentes.' }
+
+  try {
+    await prisma.recursoEquipe.update({
+      where: { id },
+      data: { titulo, url, descricao: descricao || null, categoria: categoria || null, icone: null, tipo, arquivo_nome: arquivoNome || null }
+    })
+    revalidatePath(`/equipe/${equipeId}/recursos`)
+    return { success: true, data: undefined }
+  } catch {
+    return { success: false, error: 'Erro ao editar recurso.' }
+  }
+}
+
+export async function excluirRecurso(id: string, equipeId: string): Promise<ActionResult> {
+  const session = await auth()
+  if (!session?.user?.email) return { success: false, error: 'Não autenticado.' }
+
+  try {
+    await prisma.recursoEquipe.delete({ where: { id } })
+    revalidatePath(`/equipe/${equipeId}/recursos`)
+    return { success: true, data: undefined }
+  } catch {
+    return { success: false, error: 'Erro ao excluir recurso.' }
+  }
+}
+
+export async function getRecursosDaEquipe(equipeId: string) {
+  const session = await auth()
+  if (!session?.user?.email) return []
+
+  return prisma.recursoEquipe.findMany({
+    where: { equipe_id: equipeId },
+    orderBy: [{ categoria: 'asc' }, { ordem: 'asc' }]
+  })
+}
