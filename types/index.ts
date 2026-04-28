@@ -263,6 +263,86 @@ export type EquipeBasica = Pick<Equipe, 'id' | 'nome'>
 export type ProjetoRecente = Pick<Projeto, 'id' | 'nome' | 'imagem'>
 
 // =============================================================================
+// MÓDULO FINANCEIRO
+// =============================================================================
+
+export type TipoLancamento = 'DESPESA' | 'RECEITA'
+
+export type StatusLancamento = 'PENDENTE' | 'PAGO' | 'CANCELADO'
+
+export type PlanoContas = {
+  id: string
+  workspace_id: string
+  tipo: TipoLancamento
+  nome: string
+  ativo: boolean
+  dt_insert: Date | string
+  dt_update: Date | string
+}
+
+export type LancamentoFinanceiro = {
+  id: string
+  workspace_id: string
+  tipo: TipoLancamento
+  descricao: string
+  beneficiario: string | null
+  valor: number
+  dt_vencimento: Date | string
+  dt_pagamento: Date | string | null
+  numero_documento: string | null
+  plano_contas_id: string
+  status: StatusLancamento
+  recorrencia: Recorrencia
+  numero_parcelas: number | null
+  parcela_atual: number | null
+  grupo_parcela_id: string | null
+  lancamento_pai_id: string | null
+  dt_insert: Date | string
+  dt_update: Date | string
+}
+
+export type AnexoFinanceiro = {
+  id: string
+  lancamento_id: string
+  nome: string
+  url: string
+  key: string
+  tamanho: number
+  dt_upload: Date | string
+}
+
+export type LancamentoComRelacoes = LancamentoFinanceiro & {
+  plano_contas: PlanoContas
+  anexos: AnexoFinanceiro[]
+  parcelas?: LancamentoFinanceiro[]
+}
+
+export type ItemBalanceteConta = {
+  plano_contas_id: string
+  nome: string
+  total: number
+}
+
+export type DadosMensaisBalancete = {
+  mes: string
+  receitas: number
+  despesas: number
+  lucro: number
+}
+
+export type Balancete = {
+  receitas: number
+  despesas: number
+  lucro: number
+  saldo: number
+  a_receber: number
+  a_pagar: number
+  receitas_por_conta: ItemBalanceteConta[]
+  despesas_por_conta: ItemBalanceteConta[]
+  dados_mensais: DadosMensaisBalancete[]
+}
+
+// =============================================================================
 // RETORNO PADRÃO DAS SERVER ACTIONS
 // =============================================================================
 

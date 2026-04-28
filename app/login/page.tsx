@@ -16,10 +16,18 @@ export default function LoginPage() {
       <div className="w-full max-w-sm bg-surface rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-full border border-white/5">
         
         {/* --- LOGO SUPERIOR (GERTECH) --- */}
-        <div className="pt-10 pb-2 bg-gray-300 flex justify-center items-center shrink-0">
-            <div className="relative w-72 h-24"> 
-                <Image 
-                    src="/gertech-sem-fundo.png"
+        <div className="h-36 flex justify-center items-center shrink-0 relative overflow-hidden" style={{ background: 'radial-gradient(ellipse at center, #1a4a7a 0%, #0d2d4e 50%, #081c32 100%)' }}>
+          {/* Textura orgânica via SVG noise */}
+          <svg className="absolute inset-0 w-full h-full opacity-[0.07] pointer-events-none" xmlns="http://www.w3.org/2000/svg">
+            <filter id="noise">
+              <feTurbulence type="fractalNoise" baseFrequency="0.42" numOctaves="4" stitchTiles="stitch" />
+              <feColorMatrix type="saturate" values="0" />
+            </filter>
+            <rect width="100%" height="100%" filter="url(#noise)" style={{ mixBlendMode: 'soft-light' }} />
+          </svg>
+            <div className="relative w-48 h-28 z-10">
+                <Image
+                    src="/logo-gtech-sem-fundo.png"
                     alt="Gertech"
                     fill
                     className="object-contain"
@@ -72,12 +80,21 @@ export default function LoginPage() {
           </div>
         </form>
 
-        {/* --- LOGO INFERIOR (FLOW) --- */}
-        <div className="pb-8 pt-2 flex flex-col justify-center items-center gap-2 shrink-0">
-            <div className="relative w-48 h-16 opacity-70 grayscale hover:grayscale-0 transition-all"> 
-                <Image 
-                    src="/flow-sem-fundo.png" 
-                    alt="Logo Rodapé"
+        {/* --- LOGO INFERIOR (FLOW + V3) --- */}
+        <div className="pb-6 pt-2 flex justify-center items-center shrink-0">
+            <div className="relative w-24 h-10 opacity-90">
+                <Image
+                    src="/flow-sem-fundo.png"
+                    alt="Flow"
+                    fill
+                    className="object-contain"
+                />
+            </div>
+            <div className="w-px h-8 bg-white/20 mx-3" />
+            <div className="relative w-24 h-10 opacity-90">
+                <Image
+                    src="/LOGO-V3.png"
+                    alt="V3"
                     fill
                     className="object-contain"
                 />

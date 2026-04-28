@@ -6,7 +6,7 @@ import SidebarRecentes from '@/components/SidebarRecentes'
 import ModalCriarProjeto from '@/components/ModalCriarProjeto'
 import EquipeTopbar from '@/components/EquipeTopbar'
 import { signOut } from 'next-auth/react'
-import { Menu } from 'lucide-react'
+import { Menu, ChevronDown, ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 import type { Usuario, EquipeBasica, ProjetoRecente } from '@/types'
 
@@ -22,6 +22,7 @@ export default function AuthenticatedLayout({ children, usuario, equipeAtual, mi
   const pathname = usePathname()
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const [showModalProjeto, setShowModalProjeto] = useState(false)
+  const [financeiroAberto, setFinanceiroAberto] = useState(pathname?.startsWith('/financeiro') ?? false)
 
   // Ignora o layout se for a tela de login
   if (pathname?.startsWith('/login')) {
@@ -52,7 +53,31 @@ export default function AuthenticatedLayout({ children, usuario, equipeAtual, mi
                 <div className="p-2 space-y-1">
                   {/* O Início agora aponta para a raiz Global (/) */}
                   <SidebarLink href="/" icon="🏠" label="Início" isOpen={isSidebarOpen} active={pathname === '/'} />
-                  
+
+                  {/* MÓDULO FINANCEIRO */}
+                  <div>
+                    {isSidebarOpen ? (
+                      <button
+                        onClick={() => setFinanceiroAberto(v => !v)}
+                        className={`w-full group flex items-center px-3 py-2 text-sm font-medium rounded-md transition-all whitespace-nowrap ${pathname?.startsWith('/financeiro') ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shadow-sm' : 'text-gray-400 border border-transparent hover:bg-surface-highlight hover:text-foreground'}`}
+                      >
+                        <span className="text-lg">💰</span>
+                        <span className="ml-3 flex-1 text-left">Financeiro</span>
+                        {financeiroAberto ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                      </button>
+                    ) : (
+                      <SidebarLink href="/financeiro/balancete" icon="💰" label="Financeiro" isOpen={false} active={pathname?.startsWith('/financeiro') ?? false} />
+                    )}
+                    {isSidebarOpen && financeiroAberto && (
+                      <div className="ml-4 mt-1 space-y-0.5 border-l border-border pl-3">
+                        <SubSidebarLink href="/financeiro/balancete" label="Balancete" active={pathname?.startsWith('/financeiro/balancete')} />
+                        <SubSidebarLink href="/financeiro/contas-a-pagar" label="Contas a Pagar" active={pathname?.startsWith('/financeiro/contas-a-pagar')} />
+                        <SubSidebarLink href="/financeiro/contas-a-receber" label="Contas a Receber" active={pathname?.startsWith('/financeiro/contas-a-receber')} />
+                        <SubSidebarLink href="/financeiro/plano-contas" label="Plano de Contas" active={pathname?.startsWith('/financeiro/plano-contas')} />
+                      </div>
+                    )}
+                  </div>
+
                   {/* O Resto aponta para a equipe selecionada */}
                   {equipeAtual?.id && (
                       <>
@@ -123,6 +148,14 @@ function SidebarLink({ href, icon, label, isOpen, active }: SidebarLinkProps) {
         <Link href={href} className={`group flex items-center px-3 py-2 text-sm font-medium rounded-md transition-all whitespace-nowrap ${!isOpen && 'justify-center'} ${active ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shadow-sm' : 'text-gray-400 border border-transparent hover:bg-surface-highlight hover:text-foreground'}`} title={!isOpen ? label : ''}>
             <span className="text-lg">{icon}</span>
             <span className={`ml-3 transition-opacity duration-200 ${isOpen ? 'opacity-100' : 'opacity-0 w-0 overflow-hidden'}`}>{label}</span>
+        </Link>
+    )
+}
+
+function SubSidebarLink({ href, label, active }: { href: string; label: string; active: boolean }) {
+    return (
+        <Link href={href} className={`flex items-center px-2 py-1.5 text-xs font-medium rounded-md transition-all whitespace-nowrap ${active ? 'text-indigo-400 bg-indigo-500/10' : 'text-gray-400 hover:text-foreground hover:bg-surface-highlight'}`}>
+            {label}
         </Link>
     )
 }

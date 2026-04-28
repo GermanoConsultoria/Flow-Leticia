@@ -1514,3 +1514,589 @@ export async function getRecursosDaEquipe(equipeId: string) {
     orderBy: [{ categoria: 'asc' }, { ordem: 'asc' }]
   })
 }
+
+// =============================================================================
+// MÓDULO FINANCEIRO
+// =============================================================================
+
+// --- PLANO DE CONTAS ---
+
+export async function criarPlanoContas(formData: FormData): Promise<ActionResult<import('@prisma/client').PlanoContas>> {
+  const session = await auth()
+  if (!session?.user?.email) return { success: false, error: 'Não autenticado.' }
+
+  try {
+    const usuario = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+    if (!usuario) return { success: false, error: 'Usuário não encontrado.' }
+
+    const nome = formData.get('nome') as string
+    const tipo = formData.get('tipo') as 'DESPESA' | 'RECEITA'
+
+    if (!nome?.trim()) return { success: false, error: 'Nome é obrigatório.' }
+    if (!['DESPESA', 'RECEITA'].includes(tipo)) return { success: false, error: 'Tipo inválido.' }
+
+    const conta = await prisma.planoContas.create({
+      data: { workspace_id: usuario.workspace_id, tipo, nome: nome.trim() }
+    })
+
+    revalidatePath('/financeiro/plano-contas')
+    return { success: true, data: conta }
+  } catch {
+    return { success: false, error: 'Erro ao criar conta.' }
+  }
+}
+
+export async function editarPlanoContas(formData: FormData): Promise<ActionResult<import('@prisma/client').PlanoContas>> {
+  const session = await auth()
+  if (!session?.user?.email) return { success: false, error: 'Não autenticado.' }
+
+  try {
+    const usuario = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+    if (!usuario) return { success: false, error: 'Usuário não encontrado.' }
+
+    const id = formData.get('id') as string
+    const nome = formData.get('nome') as string
+    const tipo = formData.get('tipo') as 'DESPESA' | 'RECEITA'
+
+    if (!nome?.trim()) return { success: false, error: 'Nome é obrigatório.' }
+
+    const conta = await prisma.planoContas.findFirst({ where: { id, workspace_id: usuario.workspace_id } })
+    if (!conta) return { success: false, error: 'Conta não encontrada.' }
+
+    const atualizada = await prisma.planoContas.update({
+      where: { id },
+      data: { nome: nome.trim(), tipo }
+    })
+
+    revalidatePath('/financeiro/plano-contas')
+    return { success: true, data: atualizada }
+  } catch {
+    return { success: false, error: 'Erro ao editar conta.' }
+  }
+}
+
+export async function excluirPlanoContas(id: string): Promise<ActionResult<undefined>> {
+  const session = await auth()
+  if (!session?.user?.email) return { success: false, error: 'Não autenticado.' }
+
+  try {
+    const usuario = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+    if (!usuario) return { success: false, error: 'Usuário não encontrado.' }
+
+    const conta = await prisma.planoContas.findFirst({ where: { id, workspace_id: usuario.workspace_id } })
+    if (!conta) return { success: false, error: 'Conta não encontrada.' }
+
+    const emUso = await prisma.lancamentoFinanceiro.count({ where: { plano_contas_id: id } })
+    if (emUso > 0) return { success: false, error: 'Esta conta possui lançamentos vinculados e não pode ser excluída.' }
+
+    await prisma.planoContas.delete({ where: { id } })
+
+    revalidatePath('/financeiro/plano-contas')
+    return { success: true, data: undefined }
+  } catch {
+    return { success: false, error: 'Erro ao excluir conta.' }
+  }
+}
+
+export async function toggleAtivoPlanoContas(id: string): Promise<ActionResult<undefined>> {
+  const session = await auth()
+  if (!session?.user?.email) return { success: false, error: 'Não autenticado.' }
+
+  try {
+    const usuario = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+    if (!usuario) return { success: false, error: 'Usuário não encontrado.' }
+
+    const conta = await prisma.planoContas.findFirst({ where: { id, workspace_id: usuario.workspace_id } })
+    if (!conta) return { success: false, error: 'Conta não encontrada.' }
+
+    await prisma.planoContas.update({ where: { id }, data: { ativo: !conta.ativo } })
+
+    revalidatePath('/financeiro/plano-contas')
+    return { success: true, data: undefined }
+  } catch {
+    return { success: false, error: 'Erro ao alterar status da conta.' }
+  }
+}
+
+// --- LANÇAMENTOS FINANCEIROS ---
+
+export async function criarLancamento(formData: FormData): Promise<ActionResult<undefined>> {
+  const session = await auth()
+  if (!session?.user?.email) return { success: false, error: 'Não autenticado.' }
+
+  try {
+    const usuario = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+    if (!usuario) return { success: false, error: 'Usuário não encontrado.' }
+
+    const tipo = formData.get('tipo') as 'DESPESA' | 'RECEITA'
+    const descricao = (formData.get('descricao') as string)?.trim()
+    const beneficiario = (formData.get('beneficiario') as string)?.trim() || null
+    const valorStr = formData.get('valor') as string
+    const valor = parseFloat(valorStr.replace(',', '.'))
+    const dt_vencimento = new Date(formData.get('dt_vencimento') as string)
+    const numero_documento = (formData.get('numero_documento') as string)?.trim() || null
+    const plano_contas_id = formData.get('plano_contas_id') as string
+    const recorrencia = (formData.get('recorrencia') as string || 'NAO') as import('@prisma/client').Recorrencia
+    const numero_parcelas = parseInt(formData.get('numero_parcelas') as string) || 1
+
+    if (!descricao) return { success: false, error: 'Descrição é obrigatória.' }
+    if (isNaN(valor) || valor <= 0) return { success: false, error: 'Valor inválido.' }
+    if (!plano_contas_id) return { success: false, error: 'Categoria é obrigatória.' }
+
+    const conta = await prisma.planoContas.findFirst({ where: { id: plano_contas_id, workspace_id: usuario.workspace_id } })
+    if (!conta) return { success: false, error: 'Categoria não encontrada.' }
+
+    if (numero_parcelas > 1) {
+      // Cria N lançamentos, um por parcela, com datas mensais incrementadas
+      const grupoParcela = crypto.randomUUID()
+
+      for (let i = 1; i <= numero_parcelas; i++) {
+        const dtParcela = new Date(dt_vencimento)
+        dtParcela.setMonth(dtParcela.getMonth() + (i - 1))
+        await prisma.lancamentoFinanceiro.create({
+          data: {
+            workspace_id: usuario.workspace_id,
+            tipo,
+            descricao,
+            beneficiario,
+            valor,
+            dt_vencimento: dtParcela,
+            numero_documento,
+            plano_contas_id,
+            recorrencia: 'NAO',
+            numero_parcelas,
+            parcela_atual: i,
+            grupo_parcela_id: grupoParcela,
+          }
+        })
+      }
+    } else {
+      await prisma.lancamentoFinanceiro.create({
+        data: {
+          workspace_id: usuario.workspace_id,
+          tipo,
+          descricao,
+          beneficiario,
+          valor,
+          dt_vencimento,
+          numero_documento,
+          plano_contas_id,
+          recorrencia,
+        }
+      })
+    }
+
+    revalidatePath('/financeiro/contas-a-pagar')
+    revalidatePath('/financeiro/contas-a-receber')
+    revalidatePath('/financeiro/balancete')
+    return { success: true, data: undefined }
+  } catch {
+    return { success: false, error: 'Erro ao criar lançamento.' }
+  }
+}
+
+export async function editarLancamento(formData: FormData): Promise<ActionResult<undefined>> {
+  const session = await auth()
+  if (!session?.user?.email) return { success: false, error: 'Não autenticado.' }
+
+  try {
+    const usuario = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+    if (!usuario) return { success: false, error: 'Usuário não encontrado.' }
+
+    const id = formData.get('id') as string
+    const descricao = (formData.get('descricao') as string)?.trim()
+    const beneficiario = (formData.get('beneficiario') as string)?.trim() || null
+    const valorStr = formData.get('valor') as string
+    const valor = parseFloat(valorStr.replace(',', '.'))
+    const dt_vencimento = new Date(formData.get('dt_vencimento') as string)
+    const numero_documento = (formData.get('numero_documento') as string)?.trim() || null
+    const plano_contas_id = formData.get('plano_contas_id') as string
+
+    if (!descricao) return { success: false, error: 'Descrição é obrigatória.' }
+    if (isNaN(valor) || valor <= 0) return { success: false, error: 'Valor inválido.' }
+
+    const lancamento = await prisma.lancamentoFinanceiro.findFirst({ where: { id, workspace_id: usuario.workspace_id } })
+    if (!lancamento) return { success: false, error: 'Lançamento não encontrado.' }
+
+    await prisma.lancamentoFinanceiro.update({
+      where: { id },
+      data: { descricao, beneficiario, valor, dt_vencimento, numero_documento, plano_contas_id }
+    })
+
+    const aplicarATodos = formData.get('aplicar_a_todos') === 'true'
+    if (aplicarATodos && lancamento.grupo_parcela_id) {
+      await prisma.lancamentoFinanceiro.updateMany({
+        where: { grupo_parcela_id: lancamento.grupo_parcela_id, id: { not: id } },
+        data: { descricao, beneficiario, valor, numero_documento, plano_contas_id },
+      })
+    }
+
+    revalidatePath('/financeiro/contas-a-pagar')
+    revalidatePath('/financeiro/contas-a-receber')
+    revalidatePath('/financeiro/balancete')
+    return { success: true, data: undefined }
+  } catch {
+    return { success: false, error: 'Erro ao editar lançamento.' }
+  }
+}
+
+export async function excluirGrupoParcelas(grupo_parcela_id: string): Promise<ActionResult<undefined>> {
+  const session = await auth()
+  if (!session?.user?.email) return { success: false, error: 'Não autenticado.' }
+
+  try {
+    const usuario = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+    if (!usuario) return { success: false, error: 'Usuário não encontrado.' }
+
+    const ids = await prisma.lancamentoFinanceiro.findMany({
+      where: { grupo_parcela_id, workspace_id: usuario.workspace_id },
+      select: { id: true },
+    })
+    const idsArr = ids.map(l => l.id)
+    await prisma.anexoFinanceiro.deleteMany({ where: { lancamento_id: { in: idsArr } } })
+    await prisma.lancamentoFinanceiro.deleteMany({ where: { id: { in: idsArr } } })
+
+    revalidatePath('/financeiro/contas-a-pagar')
+    revalidatePath('/financeiro/contas-a-receber')
+    revalidatePath('/financeiro/balancete')
+    return { success: true, data: undefined }
+  } catch {
+    return { success: false, error: 'Erro ao excluir grupo de parcelas.' }
+  }
+}
+
+export async function pagarLancamento(id: string, dt_pagamento: string): Promise<ActionResult<undefined>> {
+  const session = await auth()
+  if (!session?.user?.email) return { success: false, error: 'Não autenticado.' }
+
+  try {
+    const usuario = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+    if (!usuario) return { success: false, error: 'Usuário não encontrado.' }
+
+    const lancamento = await prisma.lancamentoFinanceiro.findFirst({ where: { id, workspace_id: usuario.workspace_id } })
+    if (!lancamento) return { success: false, error: 'Lançamento não encontrado.' }
+
+    await prisma.lancamentoFinanceiro.update({
+      where: { id },
+      data: { status: 'PAGO', dt_pagamento: new Date(dt_pagamento) }
+    })
+
+    // Se for recorrente, cria o próximo lançamento automaticamente
+    if (lancamento.recorrencia !== 'NAO') {
+      const baseDate = new Date(lancamento.dt_vencimento)
+      let proxData: Date
+
+      if (lancamento.recorrencia === 'DIARIAMENTE') {
+        proxData = new Date(baseDate)
+        proxData.setDate(proxData.getDate() + 1)
+      } else if (lancamento.recorrencia === 'SEMANALMENTE') {
+        proxData = new Date(baseDate)
+        proxData.setDate(proxData.getDate() + 7)
+      } else {
+        proxData = new Date(baseDate)
+        proxData.setMonth(proxData.getMonth() + 1)
+      }
+
+      await prisma.lancamentoFinanceiro.create({
+        data: {
+          workspace_id: lancamento.workspace_id,
+          tipo: lancamento.tipo,
+          descricao: lancamento.descricao,
+          beneficiario: lancamento.beneficiario,
+          valor: lancamento.valor,
+          dt_vencimento: proxData,
+          numero_documento: lancamento.numero_documento,
+          plano_contas_id: lancamento.plano_contas_id,
+          recorrencia: lancamento.recorrencia,
+          status: 'PENDENTE',
+          lancamento_pai_id: id,
+        }
+      })
+    }
+
+    revalidatePath('/financeiro/contas-a-pagar')
+    revalidatePath('/financeiro/contas-a-receber')
+    revalidatePath('/financeiro/balancete')
+    return { success: true, data: undefined }
+  } catch {
+    return { success: false, error: 'Erro ao registrar pagamento.' }
+  }
+}
+
+export async function excluirEAvancarRecorrencia(id: string): Promise<ActionResult<undefined>> {
+  const session = await auth()
+  if (!session?.user?.email) return { success: false, error: 'Não autenticado.' }
+
+  try {
+    const usuario = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+    if (!usuario) return { success: false, error: 'Usuário não encontrado.' }
+
+    const lancamento = await prisma.lancamentoFinanceiro.findFirst({ where: { id, workspace_id: usuario.workspace_id } })
+    if (!lancamento) return { success: false, error: 'Lançamento não encontrado.' }
+
+    const baseDate = new Date(lancamento.dt_vencimento)
+    let proxData: Date
+
+    if (lancamento.recorrencia === 'DIARIAMENTE') {
+      proxData = new Date(baseDate); proxData.setDate(proxData.getDate() + 1)
+    } else if (lancamento.recorrencia === 'SEMANALMENTE') {
+      proxData = new Date(baseDate); proxData.setDate(proxData.getDate() + 7)
+    } else {
+      proxData = new Date(baseDate); proxData.setMonth(proxData.getMonth() + 1)
+    }
+
+    await prisma.anexoFinanceiro.deleteMany({ where: { lancamento_id: id } })
+    await prisma.lancamentoFinanceiro.delete({ where: { id } })
+
+    await prisma.lancamentoFinanceiro.create({
+      data: {
+        workspace_id: lancamento.workspace_id,
+        tipo: lancamento.tipo,
+        descricao: lancamento.descricao,
+        beneficiario: lancamento.beneficiario,
+        valor: lancamento.valor,
+        dt_vencimento: proxData,
+        numero_documento: lancamento.numero_documento,
+        plano_contas_id: lancamento.plano_contas_id,
+        recorrencia: lancamento.recorrencia,
+        status: 'PENDENTE',
+        lancamento_pai_id: id,
+      }
+    })
+
+    revalidatePath('/financeiro/contas-a-pagar')
+    revalidatePath('/financeiro/contas-a-receber')
+    return { success: true, data: undefined }
+  } catch {
+    return { success: false, error: 'Erro ao processar lançamento.' }
+  }
+}
+
+export async function cancelarLancamento(id: string): Promise<ActionResult<undefined>> {
+  const session = await auth()
+  if (!session?.user?.email) return { success: false, error: 'Não autenticado.' }
+
+  try {
+    const usuario = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+    if (!usuario) return { success: false, error: 'Usuário não encontrado.' }
+
+    const lancamento = await prisma.lancamentoFinanceiro.findFirst({ where: { id, workspace_id: usuario.workspace_id } })
+    if (!lancamento) return { success: false, error: 'Lançamento não encontrado.' }
+
+    await prisma.lancamentoFinanceiro.update({ where: { id }, data: { status: 'CANCELADO' } })
+
+    revalidatePath('/financeiro/contas-a-pagar')
+    revalidatePath('/financeiro/contas-a-receber')
+    revalidatePath('/financeiro/balancete')
+    return { success: true, data: undefined }
+  } catch {
+    return { success: false, error: 'Erro ao cancelar lançamento.' }
+  }
+}
+
+export async function excluirLancamento(id: string): Promise<ActionResult<undefined>> {
+  const session = await auth()
+  if (!session?.user?.email) return { success: false, error: 'Não autenticado.' }
+
+  try {
+    const usuario = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+    if (!usuario) return { success: false, error: 'Usuário não encontrado.' }
+
+    const lancamento = await prisma.lancamentoFinanceiro.findFirst({ where: { id, workspace_id: usuario.workspace_id } })
+    if (!lancamento) return { success: false, error: 'Lançamento não encontrado.' }
+
+    await prisma.anexoFinanceiro.deleteMany({ where: { lancamento_id: id } })
+    await prisma.lancamentoFinanceiro.delete({ where: { id } })
+
+    revalidatePath('/financeiro/contas-a-pagar')
+    revalidatePath('/financeiro/contas-a-receber')
+    revalidatePath('/financeiro/balancete')
+    return { success: true, data: undefined }
+  } catch {
+    return { success: false, error: 'Erro ao excluir lançamento.' }
+  }
+}
+
+// --- BALANCETE ---
+
+export async function salvarAnexoFinanceiro(dados: {
+  lancamento_id: string
+  nome: string
+  url: string
+  key: string
+  tamanho: number
+}): Promise<ActionResult<undefined>> {
+  const session = await auth()
+  if (!session?.user?.email) return { success: false, error: 'Não autenticado.' }
+
+  try {
+    const usuario = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+    if (!usuario) return { success: false, error: 'Usuário não encontrado.' }
+
+    const lancamento = await prisma.lancamentoFinanceiro.findFirst({
+      where: { id: dados.lancamento_id, workspace_id: usuario.workspace_id }
+    })
+    if (!lancamento) return { success: false, error: 'Lançamento não encontrado.' }
+
+    await prisma.anexoFinanceiro.create({ data: dados })
+    return { success: true, data: undefined }
+  } catch {
+    return { success: false, error: 'Erro ao salvar anexo.' }
+  }
+}
+
+export async function excluirAnexoFinanceiro(anexoId: string): Promise<ActionResult<undefined>> {
+  const session = await auth()
+  if (!session?.user?.email) return { success: false, error: 'Não autenticado.' }
+
+  try {
+    const usuario = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+    if (!usuario) return { success: false, error: 'Usuário não encontrado.' }
+
+    const anexo = await prisma.anexoFinanceiro.findUnique({ where: { id: anexoId } })
+    if (!anexo) return { success: false, error: 'Anexo não encontrado.' }
+
+    const lancamento = await prisma.lancamentoFinanceiro.findFirst({
+      where: { id: anexo.lancamento_id, workspace_id: usuario.workspace_id }
+    })
+    if (!lancamento) return { success: false, error: 'Sem permissão.' }
+
+    const utapi = new UTApi()
+    await utapi.deleteFiles([anexo.key])
+    await prisma.anexoFinanceiro.delete({ where: { id: anexoId } })
+    return { success: true, data: undefined }
+  } catch {
+    return { success: false, error: 'Erro ao excluir anexo.' }
+  }
+}
+
+export async function getLancamentosFinanceiros(
+  tipo: 'DESPESA' | 'RECEITA',
+  filtros?: { dataInicio?: string; dataFim?: string; status?: string; plano_contas_id?: string }
+) {
+  const session = await auth()
+  if (!session?.user?.email) return []
+  const usuario = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+  if (!usuario) return []
+
+  const where: Parameters<typeof prisma.lancamentoFinanceiro.findMany>[0]['where'] = {
+    workspace_id: usuario.workspace_id,
+    tipo,
+  }
+
+  if (filtros?.dataInicio && filtros?.dataFim) {
+    where.dt_vencimento = {
+      gte: new Date(`${filtros.dataInicio}T00:00:00.000Z`),
+      lte: new Date(`${filtros.dataFim}T23:59:59.999Z`),
+    }
+  }
+
+  if (filtros?.status && filtros.status !== 'TODOS') {
+    where.status = filtros.status as import('@prisma/client').StatusLancamento
+  }
+
+  if (filtros?.plano_contas_id && filtros.plano_contas_id !== 'TODAS') {
+    where.plano_contas_id = filtros.plano_contas_id
+  }
+
+  const lancamentos = await prisma.lancamentoFinanceiro.findMany({
+    where,
+    include: { plano_contas: true, anexos: true },
+    orderBy: { dt_vencimento: 'asc' },
+  })
+  return lancamentos.map(l => ({ ...l, valor: Number(l.valor) }))
+}
+
+export async function getBalancete(dataInicio: string, dataFim: string) {
+  const session = await auth()
+  if (!session?.user?.email) return null
+
+  const usuario = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+  if (!usuario) return null
+
+  const inicio = new Date(dataInicio)
+  const fim = new Date(dataFim)
+  fim.setHours(23, 59, 59, 999)
+
+  const workspaceId = usuario.workspace_id
+
+  // Todos os lançamentos não-cancelados com vencimento no período
+  const noPeriodo = await prisma.lancamentoFinanceiro.findMany({
+    where: {
+      workspace_id: workspaceId,
+      status: { not: 'CANCELADO' },
+      dt_vencimento: { gte: inicio, lte: fim },
+    },
+    include: { plano_contas: true }
+  })
+
+  // Saldo all-time (todos os PAGO, independente de período)
+  const todosPagos = await prisma.lancamentoFinanceiro.findMany({
+    where: { workspace_id: workspaceId, status: 'PAGO' },
+    select: { tipo: true, valor: true }
+  })
+
+  const toNumber = (v: unknown) => typeof v === 'object' && v !== null && 'toNumber' in v ? (v as { toNumber: () => number }).toNumber() : Number(v)
+
+  const receitas = noPeriodo.filter(l => l.tipo === 'RECEITA').reduce((s, l) => s + toNumber(l.valor), 0)
+  const despesas = noPeriodo.filter(l => l.tipo === 'DESPESA').reduce((s, l) => s + toNumber(l.valor), 0)
+  const lucro = receitas - despesas
+
+  const saldoReceitas = todosPagos.filter(l => l.tipo === 'RECEITA').reduce((s, l) => s + toNumber(l.valor), 0)
+  const saldoDespesas = todosPagos.filter(l => l.tipo === 'DESPESA').reduce((s, l) => s + toNumber(l.valor), 0)
+  const saldo = saldoReceitas - saldoDespesas
+
+  const a_receber = noPeriodo.filter(l => l.tipo === 'RECEITA' && l.status === 'PENDENTE').reduce((s, l) => s + toNumber(l.valor), 0)
+  const a_pagar = noPeriodo.filter(l => l.tipo === 'DESPESA' && l.status === 'PENDENTE').reduce((s, l) => s + toNumber(l.valor), 0)
+
+  // Agrupamento por conta
+  const receitasPorConta = new Map<string, { nome: string; total: number }>()
+  const despesasPorConta = new Map<string, { nome: string; total: number }>()
+
+  for (const l of noPeriodo) {
+    const mapa = l.tipo === 'RECEITA' ? receitasPorConta : despesasPorConta
+    const atual = mapa.get(l.plano_contas_id) ?? { nome: l.plano_contas.nome, total: 0 }
+    mapa.set(l.plano_contas_id, { nome: l.plano_contas.nome, total: atual.total + toNumber(l.valor) })
+  }
+
+  // Dados mensais para o gráfico (agrupado por dt_vencimento)
+  const mesesMap = new Map<string, { receitas: number; despesas: number }>()
+  for (const l of noPeriodo) {
+    const dt = new Date(l.dt_vencimento)
+    const chave = `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}`
+    const atual = mesesMap.get(chave) ?? { receitas: 0, despesas: 0 }
+    if (l.tipo === 'RECEITA') atual.receitas += toNumber(l.valor)
+    else atual.despesas += toNumber(l.valor)
+    mesesMap.set(chave, atual)
+  }
+
+  const mesesPtBR: Record<string, string> = {
+    '01': 'Jan', '02': 'Fev', '03': 'Mar', '04': 'Abr',
+    '05': 'Mai', '06': 'Jun', '07': 'Jul', '08': 'Ago',
+    '09': 'Set', '10': 'Out', '11': 'Nov', '12': 'Dez'
+  }
+
+  const dados_mensais = Array.from(mesesMap.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([chave, v]) => {
+      const [ano, mes] = chave.split('-')
+      return {
+        mes: `${mesesPtBR[mes]}/${ano.slice(2)}`,
+        receitas: v.receitas,
+        despesas: v.despesas,
+        lucro: Math.max(0, v.receitas - v.despesas),
+      }
+    })
+
+  return {
+    receitas,
+    despesas,
+    lucro,
+    saldo,
+    a_receber,
+    a_pagar,
+    receitas_por_conta: Array.from(receitasPorConta.entries()).map(([plano_contas_id, v]) => ({ plano_contas_id, nome: v.nome, total: v.total })),
+    despesas_por_conta: Array.from(despesasPorConta.entries()).map(([plano_contas_id, v]) => ({ plano_contas_id, nome: v.nome, total: v.total })),
+    dados_mensais,
+  }
+}
