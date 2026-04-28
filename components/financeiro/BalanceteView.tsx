@@ -229,7 +229,7 @@ export default function BalanceteView({ balancete, dataInicio, dataFim }: Props)
                     <Pie data={dadosPizza} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100} innerRadius={50}>
                       {dadosPizza.map((d, i) => <Cell key={i} fill={d.color} />)}
                     </Pie>
-                    <Tooltip formatter={(v: number) => formatarMoeda(v)} />
+                    <Tooltip formatter={(v) => formatarMoeda(Number(v))} />
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="space-y-3 flex-1">
