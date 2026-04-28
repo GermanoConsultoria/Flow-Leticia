@@ -23,12 +23,12 @@ export default async function Home() {
     include: { equipes: { include: { equipe: true } } }
   })
   
-  if (!usuario || usuario.equipes.length === 0) {
-      return <div className="p-8">Você não tem acesso a nenhuma equipe.</div>
+  if (!usuario) {
+    redirect('/login')
   }
 
   // Pegamos a primeira equipe APENAS para preencher o visual da Topbar.
-  const equipeVisual = usuario.equipes[0].equipe
+  const equipeVisual = usuario.equipes[0]?.equipe ?? null
 
   // --- LÓGICA DE FUSO HORÁRIO ---
   const hojeBrasil = hojeNoFusoBrasil()
@@ -110,9 +110,15 @@ export default async function Home() {
               {saudacao}, {usuario.nome.split(' ')[0]}!
             </h1>
             <p className="text-gray-500 text-xs lg:text-sm mt-1">
-               Aqui está o resumo global do seu dia (Todas as Equipes). 
+               Aqui está o resumo global do seu dia (Todas as Equipes).
             </p>
           </header>
+
+          {!equipeVisual && (
+            <div className="mb-6 rounded-xl border border-yellow-500/30 bg-yellow-500/10 px-5 py-4 text-sm text-yellow-300">
+              Você ainda não foi adicionado a nenhuma equipe. Aguarde o administrador te incluir em uma equipe para acessar projetos e tarefas.
+            </div>
+          )}
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-8 items-start">
             <DashboardTarefas
@@ -121,7 +127,7 @@ export default async function Home() {
               usuarioId={usuario.id}
               projetosDisponiveis={todosProjetos as unknown as import('@/types').ProjetoComColunas[]}
               usuariosDisponiveis={todosUsuarios as unknown as import('@/types').UsuarioBasico[]}
-              equipeAtualId={equipeVisual.id}
+              equipeAtualId={equipeVisual?.id ?? ''}
             />
 
             <div className="bg-surface rounded-2xl border border-border shadow-sm overflow-hidden flex flex-col h-[500px]">
