@@ -1979,7 +1979,7 @@ export async function getLancamentosFinanceiros(
   const usuario = await prisma.usuario.findUnique({ where: { email: session.user.email } })
   if (!usuario) return []
 
-  const where: Parameters<typeof prisma.lancamentoFinanceiro.findMany>[0]['where'] = {
+  const where: import('@prisma/client').Prisma.LancamentoFinanceiroWhereInput = {
     workspace_id: usuario.workspace_id,
     tipo,
   }
