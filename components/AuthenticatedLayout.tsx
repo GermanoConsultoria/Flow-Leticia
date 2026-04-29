@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { usePathname } from 'next/navigation'
+import Image from 'next/image'
 import SidebarRecentes from '@/components/SidebarRecentes'
 import ModalCriarProjeto from '@/components/ModalCriarProjeto'
 import EquipeTopbar from '@/components/EquipeTopbar'
@@ -126,8 +127,15 @@ export default function AuthenticatedLayout({ children, usuario, equipeAtual, mi
          </aside>
 
          {/* ÁREA DE CONTEÚDO (PÁGINAS) */}
-         <main className="flex-1 overflow-y-auto h-full bg-background p-4 lg:p-6">
-            {children}
+         <main className="relative flex-1 h-full bg-background overflow-hidden">
+            <div className="relative z-10 h-full overflow-y-auto p-4 lg:p-6">
+              {children}
+            </div>
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden z-20">
+              <div className="relative w-[2800px] h-[1400px] opacity-[0.15]">
+                <Image src="/LOGO-V3.png" alt="" fill className="object-contain" />
+              </div>
+            </div>
          </main>
       </div>
     </div>

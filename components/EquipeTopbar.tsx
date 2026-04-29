@@ -19,7 +19,7 @@ export default function EquipeTopbar({ equipeAtual, minhasEquipes, botaoMenu }: 
   
   // Lemos a URL para saber onde o usuário está
   const pathname = usePathname()
-  const isGlobalHome = pathname === '/' || pathname?.startsWith('/configuracoes')
+  const isGlobalHome = pathname === '/' || pathname?.startsWith('/configuracoes') || pathname?.startsWith('/financeiro')
 
   // Fecha o menu ao clicar fora
   useEffect(() => {
@@ -36,10 +36,16 @@ export default function EquipeTopbar({ equipeAtual, minhasEquipes, botaoMenu }: 
     <header className="h-16 bg-surface border-b border-border flex items-center px-4 lg:px-6 flex-shrink-0 z-30">
       
       {/* 1. Área da Logo e Hambúrguer */}
-      <div className="flex items-center gap-4 w-[220px]">
+      <div className="flex items-center gap-3 w-[240px]">
          {botaoMenu}
-         <div className="relative w-32 h-12 hidden sm:block"> 
-           <Image src="/flow-sem-fundo.png" alt="Logo" fill className="object-contain object-left" priority />
+         <div className="hidden sm:flex items-center">
+           <div className="relative w-24 h-9">
+             <Image src="/flow-sem-fundo.png" alt="Flow" fill className="object-contain object-left" priority />
+           </div>
+           <div className="w-px h-7 bg-white/15" />
+           <div className="relative w-20 h-9">
+             <Image src="/LOGO-V3.png" alt="V3" fill className="object-contain" priority />
+           </div>
          </div>
       </div>
 
