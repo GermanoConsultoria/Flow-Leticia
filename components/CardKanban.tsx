@@ -5,6 +5,7 @@ import { toggleConcluida, concluirTarefaComComentario } from '@/app/actions'
 import { useState, useTransition } from 'react'
 import ModalTarefa from './ModalTarefa'
 import ModalConclusao from './ModalConclusao'
+import { extrairHoraBRT } from '@/lib/date'
 import type { TarefaComRelacoes, UsuarioBasico, ProjetoComColunas } from '@/types'
 
 interface CardProps {
@@ -93,6 +94,9 @@ export default function CardKanban({ tarefa, usuarios, projetos, usuarioId }: Ca
                 ? new Date(tarefa.dt_vencimento).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
                 : '--/--'}
             </span>
+            {extrairHoraBRT(tarefa.dt_vencimento) && (
+              <span className="text-gray-500">{extrairHoraBRT(tarefa.dt_vencimento)}</span>
+            )}
           </div>
 
           <div className="flex items-center gap-2">

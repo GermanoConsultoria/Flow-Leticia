@@ -16,7 +16,7 @@ import ModalConclusao from './ModalConclusao'
 import { DndProvider, useDrag, useDrop, useDragLayer } from 'react-dnd'
 import { HTML5Backend } from 'react-dnd-html5-backend'
 import type { TarefaComRelacoes, UsuarioBasico, ProjetoComColunas, ColunaBasica } from '@/types'
-import { extrairDataYMD, formatarDataBR, hojeNoFusoBrasil, parseDateLocal } from '@/lib/date'
+import { extrairDataYMD, formatarDataBR, hojeNoFusoBrasil, parseDateLocal, extrairHoraBRT } from '@/lib/date'
 
 interface Props {
   tarefasIniciais: TarefaComRelacoes[]
@@ -283,7 +283,7 @@ export default function MinhasTarefasView({
                                       <td className="p-4 font-medium text-foreground"><span className={t.concluida ? "line-through text-text-muted" : ""}>{t.titulo}</span></td>
                                       <td className="p-4 text-sm text-text-muted"><span className="bg-surface-highlight/50 px-2 py-1 rounded text-xs font-bold">{t.projeto?.nome}</span></td>
                                       <td className="p-4 text-sm text-text-muted text-xs"><span className={`px-2 py-1 rounded border ${t.concluida ? 'bg-green-500/10 text-green-500 border-green-500/20' : 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20'}`}>{t.concluida ? 'Concluída' : (t.coluna?.nome || 'Backlog')}</span></td>
-                                      <td className="p-4 text-sm text-text-muted">{formatarData(t.dt_vencimento) || '-'}</td>
+                                      <td className="p-4 text-sm text-text-muted">{formatarData(t.dt_vencimento) || '-'}{extrairHoraBRT(t.dt_vencimento) ? ` ${extrairHoraBRT(t.dt_vencimento)}` : ''}</td>
                                       <td className="p-4 text-center">
                                         <span className={`text-[10px] px-2 py-1 rounded-full font-bold border ${getPriorityColor(t.prioridade_id)}`}>
                                             {t.prioridade?.nome || 'Normal'}
@@ -646,7 +646,7 @@ function DraggableKanbanCard({ tarefa, index, moveCard, saveOrder, onCheck, onOp
                 </div>
                 <h4 className={`font-semibold text-foreground text-sm mb-2 leading-tight ${tarefa.concluida ? 'line-through text-text-muted' : ''}`}>{tarefa.titulo}</h4>
                 <div className="flex justify-between items-center text-xs text-text-muted border-t pt-2 border-border">
-                    <span className={tarefa.dt_vencimento ? "text-text-muted" : "text-gray-600"}>📅 {formatarData(tarefa.dt_vencimento) || 'S/ Data'}</span>
+                    <span className={tarefa.dt_vencimento ? "text-text-muted" : "text-gray-600"}>📅 {formatarData(tarefa.dt_vencimento) || 'S/ Data'}{extrairHoraBRT(tarefa.dt_vencimento) ? ` ${extrairHoraBRT(tarefa.dt_vencimento)}` : ''}</span>
                     {tarefa.usuario && <div className="w-5 h-5 rounded-full bg-indigo-500/10 flex items-center justify-center text-[9px] font-bold text-indigo-400 border border-indigo-500/20" title={tarefa.usuario.nome}>{tarefa.usuario.nome.substring(0, 2).toUpperCase()}</div>}
                 </div>
             </div>

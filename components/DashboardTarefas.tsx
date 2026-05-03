@@ -6,7 +6,7 @@ import ModalTarefa from './ModalTarefa'
 import ModalConclusao from './ModalConclusao'
 import { concluirTarefaComComentario } from '@/app/actions'
 import type { TarefaComRelacoes, UsuarioBasico, ProjetoComColunas } from '@/types'
-import { parseDateLocal, labelVencimento } from '@/lib/date'
+import { parseDateLocal, labelVencimento, extrairHoraBRT } from '@/lib/date'
 
 interface Props {
   tarefas: TarefaComRelacoes[]
@@ -152,7 +152,7 @@ export default function DashboardTarefas({ tarefas, usuarioNome, usuarioId, proj
                             <p className="text-[10px] text-gray-400 uppercase font-bold tracking-wider truncate flex items-center gap-1">
                                 {t.projeto?.nome || 'Sem projeto'} • 
                                 <span className={abaAtiva === 'ATRASADAS' ? "text-red-500 font-bold" : (formatarDataAmigavel(t.dt_vencimento) === 'Hoje' ? "text-green-600 font-bold" : "")}>
-                                    {formatarDataAmigavel(t.dt_vencimento)}
+                                    {formatarDataAmigavel(t.dt_vencimento)}{extrairHoraBRT(t.dt_vencimento) ? ` ${extrairHoraBRT(t.dt_vencimento)}` : ''}
                                 </span>
                             </p>
                         </div>

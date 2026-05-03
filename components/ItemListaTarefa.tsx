@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import { toggleConcluida } from '@/app/actions'
 import ModalTarefa from './ModalTarefa'
+import { extrairHoraBRT } from '@/lib/date'
 import type { TarefaComRelacoes, UsuarioBasico, ProjetoComColunas } from '@/types'
 
 interface Props {
@@ -59,7 +60,7 @@ export default function ItemListaTarefa({ tarefa, usuarios, projetos, usuarioId 
                 {tarefa.projeto?.nome || 'Sem Projeto'}
               </span>
               <span>•</span>
-              <span>{formatarData(tarefa.dt_vencimento)}</span>
+              <span>{formatarData(tarefa.dt_vencimento)}{extrairHoraBRT(tarefa.dt_vencimento) ? ` ${extrairHoraBRT(tarefa.dt_vencimento)}` : ''}</span>
             </div>
           </div>
         </div>

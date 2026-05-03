@@ -20,6 +20,7 @@ export default function ModalCriarTarefa({ projetoId, colunas, usuarios }: Props
   const [titulo, setTitulo] = useState('')
   const [descricao, setDescricao] = useState('')
   const [dtVencimento, setDtVencimento] = useState('')
+  const [horaVencimento, setHoraVencimento] = useState('')
   const [colunaId, setColunaId] = useState(colunas.length > 0 ? colunas[0].id : '')
   const [prioridadeId, setPrioridadeId] = useState('2') 
   const [dificuldadeId, setDificuldadeId] = useState('3') 
@@ -50,11 +51,15 @@ export default function ModalCriarTarefa({ projetoId, colunas, usuarios }: Props
 
     setIsSaving(true)
 
-    // Ajuste Fuso Horário (Meio-dia)
     let dataIso = null
     if (dtVencimento) {
         const [ano, mes, dia] = dtVencimento.split('-').map(Number)
-        dataIso= new Date(ano, mes-1, dia, 12, 0, 0)
+        if (horaVencimento) {
+            const [hora, minuto] = horaVencimento.split(':').map(Number)
+            dataIso = new Date(ano, mes - 1, dia, hora, minuto, 0)
+        } else {
+            dataIso = new Date(ano, mes - 1, dia, 12, 0, 0)
+        }
     }
 
     const resultado = await criarTarefa({
@@ -84,6 +89,7 @@ export default function ModalCriarTarefa({ projetoId, colunas, usuarios }: Props
     setTitulo('')
     setDescricao('')
     setDtVencimento('')
+    setHoraVencimento('')
     setRecorrencia('NAO')
     setDiasRecorrencia([0,1,2,3,4,5,6])
     setDiaMesRecorrencia(1)
@@ -127,12 +133,11 @@ export default function ModalCriarTarefa({ projetoId, colunas, usuarios }: Props
               {/* DESCRIÇÃO */}
               <div>
                 <label className="block text-xs font-semibold text-text-muted uppercase mb-1">Descrição</label>
-                <textarea 
+                <textarea
                   value={descricao} onChange={e => setDescricao(e.target.value)}
-                  rows={3} 
-                  required
-                  className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-foreground focus:ring-2 focus:ring-indigo-500 outline-none placeholder-text-muted resize-none" 
-                  placeholder="Detalhes da tarefa..." 
+                  rows={3}
+                  className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-foreground focus:ring-2 focus:ring-indigo-500 outline-none placeholder-text-muted resize-none"
+                  placeholder="Detalhes da tarefa..."
                 />
               </div>
 
@@ -140,23 +145,58 @@ export default function ModalCriarTarefa({ projetoId, colunas, usuarios }: Props
                 {/* DATA */}
                 <div>
                    <label className="block text-xs font-semibold text-text-muted uppercase mb-1">Vencimento</label>
-                   <input 
-                      type="date" 
+                   <input
+                      type="date"
                       value={dtVencimento} onChange={e => setDtVencimento(e.target.value)}
                       required
-                      className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-foreground focus:ring-2 focus:ring-indigo-500 outline-none scheme-dark" 
+                      className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-foreground focus:ring-2 focus:ring-indigo-500 outline-none scheme-dark"
                    />
                 </div>
 
-                {/* COLUNA INICIAL */}
+                {/* HORA */}
                 <div>
-                   <label className="block text-xs font-semibold text-text-muted uppercase mb-1">Etapa Inicial</label>
-                   <select value={colunaId} onChange={e => setColunaId(e.target.value)} className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-foreground focus:ring-2 focus:ring-indigo-500 outline-none">
-                      {colunas.map(c => (
-                        <option key={c.id} value={c.id}>{c.nome}</option>
-                      ))}
-                   </select>
+                   <label className="block text-xs font-semibold text-text-muted uppercase mb-1">Hora <span className="normal-case font-normal">(opcional)</span></label>
+                   <div className="flex items-center gap-1">
+                     <select
+                       value={horaVencimento ? horaVencimento.split(':')[0] : ''}
+                       onChange={e => {
+                         const h = e.target.value
+                         const m = horaVencimento ? (horaVencimento.split(':')[1] || '00') : '00'
+                         setHoraVencimento(h ? `${h}:${m}` : '')
+                       }}
+                       className="flex-1 bg-surface border border-border rounded-lg px-2 py-2 text-foreground focus:ring-2 focus:ring-indigo-500 outline-none"
+                     >
+                       <option value="">--</option>
+                       {Array.from({length: 24}, (_, i) => String(i).padStart(2, '0')).map(h => (
+                         <option key={h} value={h}>{h}</option>
+                       ))}
+                     </select>
+                     <span className="text-text-muted font-bold self-center">:</span>
+                     <select
+                       value={horaVencimento ? (horaVencimento.split(':')[1] || '00') : ''}
+                       onChange={e => {
+                         const h = horaVencimento ? horaVencimento.split(':')[0] : '00'
+                         setHoraVencimento(h ? `${h}:${e.target.value}` : '')
+                       }}
+                       disabled={!horaVencimento}
+                       className="flex-1 bg-surface border border-border rounded-lg px-2 py-2 text-foreground focus:ring-2 focus:ring-indigo-500 outline-none disabled:opacity-40"
+                     >
+                       {['00','05','10','15','20','25','30','35','40','45','50','55'].map(m => (
+                         <option key={m} value={m}>{m}</option>
+                       ))}
+                     </select>
+                   </div>
                 </div>
+              </div>
+
+              {/* COLUNA INICIAL */}
+              <div>
+                 <label className="block text-xs font-semibold text-text-muted uppercase mb-1">Etapa Inicial</label>
+                 <select value={colunaId} onChange={e => setColunaId(e.target.value)} className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-foreground focus:ring-2 focus:ring-indigo-500 outline-none">
+                    {colunas.map(c => (
+                      <option key={c.id} value={c.id}>{c.nome}</option>
+                    ))}
+                 </select>
               </div>
 
               {/* --- NOVA LINHA: PRIORIDADE E RECORRÊNCIA --- */}
