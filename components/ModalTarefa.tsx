@@ -2,6 +2,7 @@
 
 import { useState, useTransition, useEffect, ClipboardEvent } from 'react'
 import { atualizarTarefa, excluirTarefa, adicionarComentario, excluirAnexo, concluirTarefaComComentario } from '@/app/actions'
+import { extrairHoraBRT } from '@/lib/date'
 import BotaoAnexo from '@/components/BotaoAnexo'
 import BotaoDeletar from './BotaoDeletar'
 import ItemComentario from './ItemComentario'
@@ -32,6 +33,9 @@ export default function ModalTarefa({ tarefa, isOpen, onClose, usuarios, projeto
     const [dificuldadeId, setDificuldadeId] = useState('3')
     const [usuarioId, setUsuarioId] = useState('')
     const [dtVencimento, setDtVencimento] = useState('')
+    const [horaVencimento, setHoraVencimento] = useState('')
+    const [formato, setFormato] = useState('')
+    const [selecionar, setSelecionar] = useState('')
     const [listaAnexos, setListaAnexos] = useState<Anexo[]>([])
     const [colunaId, setColunaId] = useState(tarefa?.coluna_id || '')
     const [recorrencia, setRecorrencia] = useState<Recorrencia>(tarefa?.recorrencia || 'NAO')
@@ -84,9 +88,13 @@ export default function ModalTarefa({ tarefa, isOpen, onClose, usuarios, projeto
             if (tarefa.dt_vencimento) {
                 const iso = new Date(tarefa.dt_vencimento).toISOString().split('T')[0]
                 setDtVencimento(iso)
+                setHoraVencimento(extrairHoraBRT(tarefa.dt_vencimento))
             } else {
                 setDtVencimento('')
+                setHoraVencimento('')
             }
+            setFormato(tarefa.formato || '')
+            setSelecionar(tarefa.selecionar || '')
         }
     }, [isOpen, tarefa])
 
@@ -221,7 +229,12 @@ export default function ModalTarefa({ tarefa, isOpen, onClose, usuarios, projeto
             let dataIso = null
             if (dtVencimento) {
                 const [ano, mes, dia] = dtVencimento.split('-').map(Number)
-                dataIso = new Date(ano, mes - 1, dia, 12, 0, 0)
+                if (horaVencimento) {
+                    const [hora, minuto] = horaVencimento.split(':').map(Number)
+                    dataIso = new Date(ano, mes - 1, dia, hora, minuto, 0)
+                } else {
+                    dataIso = new Date(ano, mes - 1, dia, 12, 0, 0)
+                }
             }
 
             await atualizarTarefa(tarefa.id, {
@@ -237,6 +250,8 @@ export default function ModalTarefa({ tarefa, isOpen, onClose, usuarios, projeto
                     ? diasRecorrencia.sort((a, b) => a - b).join(',')
                     : null,
                 dia_mes_recorrencia: recorrencia === 'MENSALMENTE' ? diaMesRecorrencia : null,
+                formato: formato || null,
+                selecionar: selecionar || null,
             }, tarefa.projeto_id)
 
             setModoEdicao(false)
@@ -274,17 +289,6 @@ export default function ModalTarefa({ tarefa, isOpen, onClose, usuarios, projeto
 
                     {/* GRID DE METADADOS */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 bg-surface-highlight/10 p-4 rounded-lg border border-border">
-                        <div className="col-span-2 sm:col-span-1">
-                            <label className="block text-[10px] font-bold text-text-muted uppercase mb-1">Etapa Atual</label>
-                            {modoEdicao ? (
-                                <select value={colunaId} onChange={e => setColunaId(e.target.value)} className="w-full bg-surface border border-border rounded px-2 py-1 text-sm text-foreground">
-                                    <option value="">Não Classificado</option>
-                                    {colunasDisponiveis.map(col => <option key={col.id} value={col.id}>{col.nome}</option>)}
-                                </select>
-                            ) : (
-                                <div className="flex items-center gap-1"><span className="text-sm font-medium text-foreground">{colunasDisponiveis.find(c => c.id === colunaId)?.nome || 'Não Classificado'}</span></div>
-                            )}
-                        </div>
                         <div className="col-span-2">
                             <label className="block text-[10px] font-bold text-text-muted uppercase mb-1">Recorrência</label>
                             {modoEdicao ? (
@@ -329,12 +333,60 @@ export default function ModalTarefa({ tarefa, isOpen, onClose, usuarios, projeto
                                 </div>
                             )}
                         </div>
-                        <div className="col-span-2 sm:col-span-1">
+                        <div className="col-span-2">
                             <label className="block text-[10px] font-bold text-text-muted uppercase mb-1">Vencimento</label>
                             {modoEdicao ? (
-                                <input type="date" value={dtVencimento} onChange={e => setDtVencimento(e.target.value)} className="w-full bg-surface border border-border rounded px-2 py-1 text-sm text-foreground scheme-dark" />
+                                <div className="flex gap-1.5">
+                                    <input type="date" value={dtVencimento} onChange={e => setDtVencimento(e.target.value)} className="flex-1 bg-surface border border-border rounded px-2 py-1 text-sm text-foreground scheme-dark" />
+                                    <div className="flex items-center gap-1">
+                                      <select
+                                        value={horaVencimento ? horaVencimento.split(':')[0] : ''}
+                                        onChange={e => {
+                                          const h = e.target.value
+                                          const m = horaVencimento ? (horaVencimento.split(':')[1] || '00') : '00'
+                                          setHoraVencimento(h ? `${h}:${m}` : '')
+                                        }}
+                                        className="w-14 bg-surface border border-border rounded px-1 py-1 text-sm text-foreground"
+                                      >
+                                        <option value="">--</option>
+                                        {Array.from({length: 24}, (_, i) => String(i).padStart(2, '0')).map(h => (
+                                          <option key={h} value={h}>{h}</option>
+                                        ))}
+                                      </select>
+                                      <span className="text-text-muted text-xs">:</span>
+                                      <select
+                                        value={horaVencimento ? (horaVencimento.split(':')[1] || '00') : ''}
+                                        onChange={e => {
+                                          const h = horaVencimento ? horaVencimento.split(':')[0] : '00'
+                                          setHoraVencimento(h ? `${h}:${e.target.value}` : '')
+                                        }}
+                                        disabled={!horaVencimento}
+                                        className="w-14 bg-surface border border-border rounded px-1 py-1 text-sm text-foreground disabled:opacity-40"
+                                      >
+                                        {['00','05','10','15','20','25','30','35','40','45','50','55'].map(m => (
+                                          <option key={m} value={m}>{m}</option>
+                                        ))}
+                                      </select>
+                                    </div>
+                                </div>
                             ) : (
-                                <div className="flex items-center gap-1 text-sm font-medium text-foreground"><span>{formatarDataExibicao(tarefa.dt_vencimento)}</span></div>
+                                <div className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                                    <span>{formatarDataExibicao(tarefa.dt_vencimento)}</span>
+                                    {extrairHoraBRT(tarefa.dt_vencimento) && (
+                                        <span className="text-text-muted font-normal">{extrairHoraBRT(tarefa.dt_vencimento)}</span>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                        <div className="col-span-2 sm:col-span-1">
+                            <label className="block text-[10px] font-bold text-text-muted uppercase mb-1">Etapa Atual</label>
+                            {modoEdicao ? (
+                                <select value={colunaId} onChange={e => setColunaId(e.target.value)} className="w-full bg-surface border border-border rounded px-2 py-1 text-sm text-foreground">
+                                    <option value="">Não Classificado</option>
+                                    {colunasDisponiveis.map(col => <option key={col.id} value={col.id}>{col.nome}</option>)}
+                                </select>
+                            ) : (
+                                <div className="flex items-center gap-1"><span className="text-sm font-medium text-foreground">{colunasDisponiveis.find(c => c.id === colunaId)?.nome || 'Não Classificado'}</span></div>
                             )}
                         </div>
                         <div className="col-span-2 sm:col-span-1">
@@ -379,6 +431,34 @@ export default function ModalTarefa({ tarefa, isOpen, onClose, usuarios, projeto
                                 </select>
                             ) : (
                                 <span className="text-sm font-medium text-foreground">{tarefa.dificuldade?.nome || 'Média'}</span>
+                            )}
+                        </div>
+                        <div className="col-span-2 sm:col-span-1">
+                            <label className="block text-[10px] font-bold text-text-muted uppercase mb-1">Formato</label>
+                            {modoEdicao ? (
+                                <select value={formato} onChange={e => setFormato(e.target.value)} className="w-full bg-surface border border-border rounded px-2 py-1 text-sm text-foreground">
+                                    <option value="">--</option>
+                                    <option value="REELS">Reels</option>
+                                    <option value="CARROSSEL">Carrossel</option>
+                                    <option value="ÚNICO">Único</option>
+                                    <option value="STORIES">Stories</option>
+                                    <option value="FOTO">Foto</option>
+                                </select>
+                            ) : (
+                                <span className="text-sm font-medium text-foreground">{tarefa.formato || '--'}</span>
+                            )}
+                        </div>
+                        <div className="col-span-2 sm:col-span-1">
+                            <label className="block text-[10px] font-bold text-text-muted uppercase mb-1">Funil</label>
+                            {modoEdicao ? (
+                                <select value={selecionar} onChange={e => setSelecionar(e.target.value)} className="w-full bg-surface border border-border rounded px-2 py-1 text-sm text-foreground">
+                                    <option value="">--</option>
+                                    <option value="TOPO">Topo</option>
+                                    <option value="MEIO">Meio</option>
+                                    <option value="FUNDO">Fundo</option>
+                                </select>
+                            ) : (
+                                <span className="text-sm font-medium text-foreground">{tarefa.selecionar || '--'}</span>
                             )}
                         </div>
                     </div>

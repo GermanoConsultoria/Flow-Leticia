@@ -5,6 +5,7 @@ import { toggleConcluida, concluirTarefaComComentario } from '@/app/actions'
 import { useState, useTransition } from 'react'
 import ModalTarefa from './ModalTarefa'
 import ModalConclusao from './ModalConclusao'
+import { extrairHoraBRT } from '@/lib/date'
 import type { TarefaComRelacoes, UsuarioBasico, ProjetoComColunas } from '@/types'
 
 interface CardProps {
@@ -57,10 +58,18 @@ export default function CardKanban({ tarefa, usuarios, projetos, usuarioId }: Ca
         className={`bg-surface p-3 rounded-lg shadow-sm border border-border cursor-pointer hover:shadow-md transition-all group relative ${isDragging ? 'opacity-50' : 'opacity-100'} ${tarefa.concluida ? 'bg-surface/50' : ''}`}
       >
         <div className="flex justify-between items-start mb-1">
-          {/* Badge de Prioridade */}
-          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${corPrioridade[tarefa.prioridade.nome as keyof typeof corPrioridade] || 'bg-surface/50 text-gray-600'}`}>
-            {tarefa.prioridade.nome}
-          </span>
+          <div className="flex items-center gap-1">
+            {/* Badge de Prioridade */}
+            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${corPrioridade[tarefa.prioridade.nome as keyof typeof corPrioridade] || 'bg-surface/50 text-gray-600'}`}>
+              {tarefa.prioridade.nome}
+            </span>
+            {/* Badge de Formato */}
+            {tarefa.formato && (
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border bg-purple-100 text-purple-700 border-purple-200">
+                {tarefa.formato}
+              </span>
+            )}
+          </div>
 
           <input
             type="checkbox"
@@ -93,6 +102,9 @@ export default function CardKanban({ tarefa, usuarios, projetos, usuarioId }: Ca
                 ? new Date(tarefa.dt_vencimento).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
                 : '--/--'}
             </span>
+            {extrairHoraBRT(tarefa.dt_vencimento) && (
+              <span className="text-gray-500">{extrairHoraBRT(tarefa.dt_vencimento)}</span>
+            )}
           </div>
 
           <div className="flex items-center gap-2">

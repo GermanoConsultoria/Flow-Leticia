@@ -77,6 +77,25 @@ export function formatarDataHoraBR(data: Date | string | null | undefined): stri
 }
 
 /**
+ * Extrai a hora de um DateTime no fuso de São Paulo, no formato "HH:MM".
+ * Retorna string vazia se a data for nula ou se a hora for 12:00 (sentinel de "sem hora definida").
+ */
+export function extrairHoraBRT(data: Date | string | null | undefined): string {
+    if (!data) return ''
+    const d = new Date(data)
+    const partes = new Intl.DateTimeFormat('pt-BR', {
+        timeZone: TIMEZONE,
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+    }).formatToParts(d)
+    const hora = partes.find(p => p.type === 'hour')?.value ?? '12'
+    const minuto = partes.find(p => p.type === 'minute')?.value ?? '00'
+    if (hora === '12' && minuto === '00') return ''
+    return `${hora}:${minuto}`
+}
+
+/**
  * Retorna label amigável para datas de vencimento (Hoje, Amanhã, dia da semana, dd/mm).
  */
 export function labelVencimento(data: Date | string | null | undefined): string {

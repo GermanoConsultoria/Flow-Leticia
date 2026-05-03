@@ -168,6 +168,8 @@ model Tarefa {
   recorrencia         Recorrencia  @default(NAO)
   dias_recorrencia    String?
   dia_mes_recorrencia Int?
+  formato             String?
+  selecionar          String?
   anexos         Anexo[]
   comentarios    Comentario[]
   historico      HistoricoTarefa[]

@@ -4,6 +4,7 @@ import { useState, useEffect, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { useDrop, useDrag } from 'react-dnd'
 import { atualizarDataTarefa } from '@/app/actions'
+import { extrairHoraBRT } from '@/lib/date'
 import type { TarefaComRelacoes } from '@/types'
 
 interface Props {
@@ -226,11 +227,16 @@ function DraggableTaskPill({ tarefa, onClick }: { tarefa: TarefaComRelacoes; onC
             ${isDragging ? 'opacity-40 pointer-events-none' : 'opacity-100'} 
             ${tarefa.concluida ? 'bg-surface-highlight/50 text-text-muted line-through border-transparent' : 'bg-surface-highlight text-foreground border-border hover:border-indigo-500/50'}`}>
             <span className="truncate">{tarefa.titulo}</span>
-            {tarefa.usuario && (
-                <div className="w-3 h-3 rounded-full bg-indigo-500/20 flex items-center justify-center text-[6px] font-bold text-indigo-400 border border-indigo-500/30 shrink-0">
-                    {tarefa.usuario.nome.substring(0, 1).toUpperCase()}
-                </div>
-            )}
+            <div className="flex items-center gap-1 shrink-0">
+                {extrairHoraBRT(tarefa.dt_vencimento) && (
+                    <span className="text-[9px] text-text-muted">{extrairHoraBRT(tarefa.dt_vencimento)}</span>
+                )}
+                {tarefa.usuario && (
+                    <div className="w-3 h-3 rounded-full bg-indigo-500/20 flex items-center justify-center text-[6px] font-bold text-indigo-400 border border-indigo-500/30">
+                        {tarefa.usuario.nome.substring(0, 1).toUpperCase()}
+                    </div>
+                )}
+            </div>
         </div>
     )
 }
@@ -252,7 +258,12 @@ function DraggableTaskCard({ tarefa, onClick }: { tarefa: TarefaComRelacoes; onC
             <p className={`text-sm font-medium leading-tight mb-2 ${tarefa.concluida ? 'line-through text-text-muted' : 'text-foreground'}`}>{tarefa.titulo}</p>
             
             <div className="flex justify-between items-center border-t border-border pt-2 mt-1">
-                <p className="text-[10px] text-text-muted font-bold uppercase truncate max-w-[70%]">{tarefa.projeto?.nome}</p>
+                <div className="flex items-center gap-1 min-w-0">
+                    <p className="text-[10px] text-text-muted font-bold uppercase truncate">{tarefa.projeto?.nome}</p>
+                    {extrairHoraBRT(tarefa.dt_vencimento) && (
+                        <span className="text-[10px] text-indigo-400 shrink-0">{extrairHoraBRT(tarefa.dt_vencimento)}</span>
+                    )}
+                </div>
                 {tarefa.usuario && (
                     <div className="w-5 h-5 rounded-full bg-indigo-500/10 flex items-center justify-center text-[9px] font-bold text-indigo-400 border border-indigo-500/20 shrink-0" title={tarefa.usuario.nome}>
                         {tarefa.usuario.nome.substring(0, 2).toUpperCase()}
