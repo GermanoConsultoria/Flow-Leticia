@@ -101,6 +101,8 @@ export type Tarefa = {
   recorrencia: Recorrencia
   dias_recorrencia: string | null
   dia_mes_recorrencia: number | null
+  formato: string | null
+  selecionar: string | null
   ordem: number
   dt_vencimento: Date | string | null
   dt_conclusao: Date | string | null

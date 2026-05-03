@@ -29,6 +29,8 @@ export default function ModalCriarTarefa({ projetoId, colunas, usuarios }: Props
   const [recorrencia, setRecorrencia] = useState<Recorrencia>('NAO')
   const [diasRecorrencia, setDiasRecorrencia] = useState<number[]>([0,1,2,3,4,5,6])
   const [diaMesRecorrencia, setDiaMesRecorrencia] = useState<number>(1)
+  const [formato, setFormato] = useState('')
+  const [selecionar, setSelecionar] = useState('')
 
   const DIAS_SEMANA = [
     { idx: 0, label: 'DOM' },
@@ -76,6 +78,8 @@ export default function ModalCriarTarefa({ projetoId, colunas, usuarios }: Props
           ? diasRecorrencia.sort((a, b) => a - b).join(',')
           : null,
         dia_mes_recorrencia: recorrencia === 'MENSALMENTE' ? diaMesRecorrencia : null,
+        formato: formato || null,
+        selecionar: selecionar || null,
     })
 
     setIsSaving(false)
@@ -93,6 +97,8 @@ export default function ModalCriarTarefa({ projetoId, colunas, usuarios }: Props
     setRecorrencia('NAO')
     setDiasRecorrencia([0,1,2,3,4,5,6])
     setDiaMesRecorrencia(1)
+    setFormato('')
+    setSelecionar('')
   }
 
   return (
@@ -292,6 +298,30 @@ export default function ModalCriarTarefa({ projetoId, colunas, usuarios }: Props
                         ))}
                     </select>
                   </div>
+              </div>
+
+              {/* FORMATO E SELECIONAR */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-text-muted uppercase mb-1">Formato <span className="normal-case font-normal">(opcional)</span></label>
+                  <select value={formato} onChange={e => setFormato(e.target.value)} className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-foreground focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <option value="">Nenhum</option>
+                    <option value="REELS">Reels</option>
+                    <option value="CARROSSEL">Carrossel</option>
+                    <option value="ÚNICO">Único</option>
+                    <option value="STORIES">Stories</option>
+                    <option value="FOTO">Foto</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-text-muted uppercase mb-1">Funil <span className="normal-case font-normal">(opcional)</span></label>
+                  <select value={selecionar} onChange={e => setSelecionar(e.target.value)} className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-foreground focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <option value="">Nenhum</option>
+                    <option value="TOPO">Topo</option>
+                    <option value="MEIO">Meio</option>
+                    <option value="FUNDO">Fundo</option>
+                  </select>
+                </div>
               </div>
 
               <div className="flex justify-end pt-4 gap-2 border-t border-border mt-2">

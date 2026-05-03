@@ -34,6 +34,8 @@ export default function ModalTarefa({ tarefa, isOpen, onClose, usuarios, projeto
     const [usuarioId, setUsuarioId] = useState('')
     const [dtVencimento, setDtVencimento] = useState('')
     const [horaVencimento, setHoraVencimento] = useState('')
+    const [formato, setFormato] = useState('')
+    const [selecionar, setSelecionar] = useState('')
     const [listaAnexos, setListaAnexos] = useState<Anexo[]>([])
     const [colunaId, setColunaId] = useState(tarefa?.coluna_id || '')
     const [recorrencia, setRecorrencia] = useState<Recorrencia>(tarefa?.recorrencia || 'NAO')
@@ -91,6 +93,8 @@ export default function ModalTarefa({ tarefa, isOpen, onClose, usuarios, projeto
                 setDtVencimento('')
                 setHoraVencimento('')
             }
+            setFormato(tarefa.formato || '')
+            setSelecionar(tarefa.selecionar || '')
         }
     }, [isOpen, tarefa])
 
@@ -246,6 +250,8 @@ export default function ModalTarefa({ tarefa, isOpen, onClose, usuarios, projeto
                     ? diasRecorrencia.sort((a, b) => a - b).join(',')
                     : null,
                 dia_mes_recorrencia: recorrencia === 'MENSALMENTE' ? diaMesRecorrencia : null,
+                formato: formato || null,
+                selecionar: selecionar || null,
             }, tarefa.projeto_id)
 
             setModoEdicao(false)
@@ -425,6 +431,34 @@ export default function ModalTarefa({ tarefa, isOpen, onClose, usuarios, projeto
                                 </select>
                             ) : (
                                 <span className="text-sm font-medium text-foreground">{tarefa.dificuldade?.nome || 'Média'}</span>
+                            )}
+                        </div>
+                        <div className="col-span-2 sm:col-span-1">
+                            <label className="block text-[10px] font-bold text-text-muted uppercase mb-1">Formato</label>
+                            {modoEdicao ? (
+                                <select value={formato} onChange={e => setFormato(e.target.value)} className="w-full bg-surface border border-border rounded px-2 py-1 text-sm text-foreground">
+                                    <option value="">--</option>
+                                    <option value="REELS">Reels</option>
+                                    <option value="CARROSSEL">Carrossel</option>
+                                    <option value="ÚNICO">Único</option>
+                                    <option value="STORIES">Stories</option>
+                                    <option value="FOTO">Foto</option>
+                                </select>
+                            ) : (
+                                <span className="text-sm font-medium text-foreground">{tarefa.formato || '--'}</span>
+                            )}
+                        </div>
+                        <div className="col-span-2 sm:col-span-1">
+                            <label className="block text-[10px] font-bold text-text-muted uppercase mb-1">Funil</label>
+                            {modoEdicao ? (
+                                <select value={selecionar} onChange={e => setSelecionar(e.target.value)} className="w-full bg-surface border border-border rounded px-2 py-1 text-sm text-foreground">
+                                    <option value="">--</option>
+                                    <option value="TOPO">Topo</option>
+                                    <option value="MEIO">Meio</option>
+                                    <option value="FUNDO">Fundo</option>
+                                </select>
+                            ) : (
+                                <span className="text-sm font-medium text-foreground">{tarefa.selecionar || '--'}</span>
                             )}
                         </div>
                     </div>

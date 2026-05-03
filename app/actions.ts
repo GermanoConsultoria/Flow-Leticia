@@ -145,6 +145,8 @@ interface CriarTarefaDTO {
   recorrencia?: Recorrencia
   dias_recorrencia?: string | null
   dia_mes_recorrencia?: number | null
+  formato?: string | null
+  selecionar?: string | null
 }
 
 export async function criarTarefa(data: CriarTarefaDTO): Promise<ActionResult<{ id: string }>> {
@@ -178,6 +180,8 @@ export async function criarTarefa(data: CriarTarefaDTO): Promise<ActionResult<{ 
         recorrencia: data.recorrencia || 'NAO',
         dias_recorrencia: data.dias_recorrencia ?? null,
         dia_mes_recorrencia: data.dia_mes_recorrencia ?? null,
+        formato: data.formato ?? null,
+        selecionar: data.selecionar ?? null,
       },
     })
 
@@ -217,6 +221,8 @@ interface AtualizarTarefaDTO {
   recorrencia?: Recorrencia
   dias_recorrencia?: string | null
   dia_mes_recorrencia?: number | null
+  formato?: string | null
+  selecionar?: string | null
 }
 
 export async function atualizarTarefa(
@@ -249,6 +255,8 @@ export async function atualizarTarefa(
       recorrencia: data.recorrencia,
       dias_recorrencia: data.dias_recorrencia ?? null,
       dia_mes_recorrencia: data.dia_mes_recorrencia ?? null,
+      formato: data.formato ?? null,
+      selecionar: data.selecionar ?? null,
     }
   })
 
@@ -875,6 +883,43 @@ export async function alterarSenhaUsuario(usuarioId: string, novaSenha: string) 
 
   revalidatePath('/configuracoes/usuarios')
   return { success: true }
+}
+
+export async function editarUsuario(usuarioId: string, dados: { nome: string; email: string; cargo?: string }): Promise<ActionResult<undefined>> {
+  const session = await auth()
+  const solicitante = await prisma.usuario.findUnique({ where: { email: session?.user?.email || '' } })
+  if (solicitante?.role !== 'OWNER') return { success: false, error: 'Apenas o OWNER pode editar usuários.' }
+
+  if (!dados.nome?.trim() || !dados.email?.trim()) return { success: false, error: 'Nome e email são obrigatórios.' }
+
+  const emailEmUso = await prisma.usuario.findFirst({ where: { email: dados.email, NOT: { id: usuarioId } } })
+  if (emailEmUso) return { success: false, error: 'Este e-mail já está em uso por outro usuário.' }
+
+  await prisma.usuario.update({
+    where: { id: usuarioId },
+    data: { nome: dados.nome.trim(), email: dados.email.trim().toLowerCase(), cargo: dados.cargo?.trim() || null },
+  })
+
+  revalidatePath('/configuracoes/usuarios')
+  return { success: true, data: undefined }
+}
+
+export async function alterarMinhaSenha(senhaAtual: string, novaSenha: string): Promise<ActionResult<undefined>> {
+  const session = await auth()
+  if (!session?.user?.email) return { success: false, error: 'Não autenticado.' }
+
+  const usuario = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+  if (!usuario) return { success: false, error: 'Usuário não encontrado.' }
+
+  const senhaCorreta = await bcrypt.compare(senhaAtual, usuario.senha)
+  if (!senhaCorreta) return { success: false, error: 'Senha atual incorreta.' }
+
+  if (!novaSenha || novaSenha.length < 6) return { success: false, error: 'A nova senha deve ter pelo menos 6 caracteres.' }
+
+  const hashedPassword = await bcrypt.hash(novaSenha, 10)
+  await prisma.usuario.update({ where: { id: usuario.id }, data: { senha: hashedPassword } })
+
+  return { success: true, data: undefined }
 }
 
 export async function reordenarColunas(projetoId: string, colunasIds: string[]) {

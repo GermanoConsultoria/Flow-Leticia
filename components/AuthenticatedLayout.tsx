@@ -35,9 +35,10 @@ export default function AuthenticatedLayout({ children, usuario, equipeAtual, mi
       <ModalCriarProjeto isOpen={showModalProjeto} onClose={() => setShowModalProjeto(false)} equipeId={equipeAtual?.id ?? ''}/>
 
       {/* CHAMADA DA TOPBAR PASSANDO O BOTÃO COMO PROP */}
-      <EquipeTopbar 
-        equipeAtual={equipeAtual} 
+      <EquipeTopbar
+        equipeAtual={equipeAtual}
         minhasEquipes={minhasEquipes || []}
+        usuarioNome={usuario?.nome}
         botaoMenu={
           <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="p-2 rounded-md hover:bg-surface-highlight/50 text-gray-400 hover:text-foreground transition-all">
             <Menu size={20} />
