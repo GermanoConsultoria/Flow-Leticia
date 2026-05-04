@@ -72,14 +72,33 @@ model Usuario {
   role            String            @default("USER")
   workspace_id    String
   
-  equipes         EquipeUsuario[]
-  comentarios     Comentario[]
-  acoes_historico HistoricoTarefa[]
-  projetos        Projeto[]
-  tarefas         Tarefa[]
-  workspace       Workspace         @relation(fields: [workspace_id], references: [id], map: "Usuario_workspace_id_fkey")
+  equipes              EquipeUsuario[]
+  comentarios          Comentario[]
+  acoes_historico      HistoricoTarefa[]
+  projetos             Projeto[]
+  tarefas              Tarefa[]
+  workspace            Workspace         @relation(fields: [workspace_id], references: [id], map: "Usuario_workspace_id_fkey")
+  notificacoes         Notificacao[]     @relation("NotificacaoDestinatario")
+  notificacoes_enviadas Notificacao[]    @relation("NotificacaoRemetente")
 
   @@map("usuario")
+}
+
+model Notificacao {
+  id              String    @id @default(uuid())
+  workspace_id    String
+  destinatario_id String
+  remetente_id    String
+  tarefa_id       String
+  mensagem        String
+  lida            Boolean   @default(false)
+  dt_insert       DateTime  @default(now())
+
+  destinatario    Usuario   @relation("NotificacaoDestinatario", fields: [destinatario_id], references: [id], onDelete: Cascade)
+  remetente       Usuario   @relation("NotificacaoRemetente", fields: [remetente_id], references: [id], onDelete: Cascade)
+  tarefa          Tarefa    @relation(fields: [tarefa_id], references: [id], onDelete: Cascade)
+
+  @@map("notificacao")
 }
 
 model Coluna {
@@ -178,7 +197,8 @@ model Tarefa {
   prioridade     OpcaoPrioridade   @relation(fields: [prioridade_id], references: [id], map: "Tarefa_prioridade_id_fkey")
   projeto        Projeto           @relation(fields: [projeto_id], references: [id], onDelete: Cascade, map: "Tarefa_projeto_id_fkey")
   usuario        Usuario?          @relation(fields: [usuario_id], references: [id], map: "Tarefa_usuario_id_fkey")
-  ordem Int @default(0)
+  ordem          Int               @default(0)
+  notificacoes   Notificacao[]
 
   @@map("tarefa")
 }

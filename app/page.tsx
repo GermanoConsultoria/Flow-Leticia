@@ -97,12 +97,23 @@ export default async function Home() {
     orderBy: { nome: 'asc' }
   })
 
+  const projetosParaSino = await prisma.projeto.findMany({
+    where: { workspace_id: usuario.workspace_id, ativo: true },
+    include: {
+      colunas: { include: { coluna: true }, orderBy: { ordem: 'asc' } },
+      tarefas: { include: { usuario: true, coluna: true, prioridade: true, dificuldade: true, anexos: true, comentarios: { include: { usuario: true } } } }
+    }
+  })
+
   return (
     <AuthenticatedLayout
         usuario={usuario as unknown as import('@/types').Usuario}
         equipeAtual={equipeVisual}
         minhasEquipes={usuario.equipes.map(e => e.equipe)}
         projetosIniciais={projetosRecentes}
+        usuarioLogadoId={usuario.id}
+        usuariosDoWorkspace={todosUsuarios as import('@/types').UsuarioBasico[]}
+        projetosParaSino={projetosParaSino as unknown as import('@/types').ProjetoComColunas[]}
     >
         <div className="p-2 lg:p-8 max-w-full lg:max-w-7xl mx-auto min-h-screen">
           <header className="mb-4 lg:mb-8">

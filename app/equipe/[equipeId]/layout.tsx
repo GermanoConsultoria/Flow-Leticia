@@ -26,20 +26,29 @@ export default async function EquipeLayout({
   
   if (!equipeAtual) redirect('/')
 
-  // Projetos recentes (temporariamente mantidos assim, ajustaremos a lógica global no próximo passo)
-  const projetosIniciais = await prisma.projeto.findMany({
-    where: { ativo: true },
-    orderBy: { dt_acesso: 'desc' },
-    take: 10
-  })
+  const [projetosIniciais, usuariosDoWorkspace, projetosParaSino] = await Promise.all([
+    prisma.projeto.findMany({ where: { ativo: true }, orderBy: { dt_acesso: 'desc' }, take: 10 }),
+    prisma.usuario.findMany({ where: { workspace_id: usuario.workspace_id }, select: { id: true, nome: true, email: true, cargo: true, imagem: true } }),
+    prisma.projeto.findMany({
+      where: { workspace_id: usuario.workspace_id, ativo: true },
+      include: {
+        colunas: { include: { coluna: true }, orderBy: { ordem: 'asc' } },
+        tarefas: {
+          include: { usuario: true, coluna: true, prioridade: true, dificuldade: true, anexos: true, comentarios: { include: { usuario: true } } }
+        }
+      }
+    })
+  ])
 
   return (
-    // Centralizamos TUDO no AuthenticatedLayout
     <AuthenticatedLayout
        usuario={usuario as unknown as import('@/types').Usuario}
        equipeAtual={equipeAtual.equipe}
        minhasEquipes={usuario.equipes.map(e => e.equipe)}
        projetosIniciais={projetosIniciais}
+       usuarioLogadoId={usuario.id}
+       usuariosDoWorkspace={usuariosDoWorkspace}
+       projetosParaSino={projetosParaSino as unknown as import('@/types').ProjetoComColunas[]}
     >
       {children}
     </AuthenticatedLayout>

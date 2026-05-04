@@ -363,25 +363,48 @@ export async function concluirTarefaComComentario(tarefaId: string, comentario: 
 export async function adicionarComentario(tarefaId: string, texto: string, imagemUrl?: string | null) {
   const session = await auth()
   if (!session?.user?.email) return null
-  
+
   const usuario = await prisma.usuario.findUnique({ where: { email: session.user.email } })
-  if (!texto && !imagemUrl) return null // Impede comentário vazio
+  if (!texto && !imagemUrl) return null
   if (!tarefaId || !usuario) return null
 
   const novoComentario = await prisma.comentario.create({
-    data: { 
-        texto: texto || "", // Garante string vazia se for só imagem
-        tarefa_id: tarefaId, 
+    data: {
+        texto: texto || "",
+        tarefa_id: tarefaId,
         usuario_id: usuario.id,
         imagemUrl: imagemUrl || null
     },
     include: { usuario: true }
   })
-  
+
+  // Detectar @menções e criar notificações
+  if (texto) {
+    const nomesMencionados = [...texto.matchAll(/@\[([^\]]+)\]/g)].map(m => m[1].toLowerCase())
+    if (nomesMencionados.length > 0) {
+      const usuariosDoWorkspace = await prisma.usuario.findMany({ where: { workspace_id: usuario.workspace_id } })
+      const nomesUnicos = [...new Set(nomesMencionados)]
+      for (const nome of nomesUnicos) {
+        const mencionado = usuariosDoWorkspace.find(u => u.nome.toLowerCase() === nome && u.id !== usuario.id)
+        if (mencionado) {
+          await prisma.notificacao.create({
+            data: {
+              workspace_id: usuario.workspace_id,
+              destinatario_id: mencionado.id,
+              remetente_id: usuario.id,
+              tarefa_id: tarefaId,
+              mensagem: `${usuario.nome} te mencionou em um comentário`,
+            }
+          })
+        }
+      }
+    }
+  }
+
   revalidatePath('/')
   revalidatePath('/minhas-tarefas')
   revalidatePath('/sprint')
-  
+
   return novoComentario
 }
 
@@ -2206,4 +2229,79 @@ export async function getBalancete(dataInicio: string, dataFim: string) {
     dados_mensais,
     contratos_encerrando,
   }
+}
+
+// =============================================================================
+// NOTIFICAÇÕES
+// =============================================================================
+
+export async function getNotificacoes() {
+  const session = await auth()
+  if (!session?.user?.email) return { naoLidas: [], lidas: [] }
+
+  const usuario = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+  if (!usuario) return { naoLidas: [], lidas: [] }
+
+  const naoLidas = await prisma.notificacao.findMany({
+    where: { destinatario_id: usuario.id, lida: false },
+    include: {
+      remetente: { select: { id: true, nome: true } },
+      tarefa: { select: { id: true, titulo: true, projeto_id: true, projeto: { select: { id: true, nome: true, equipe_id: true } } } },
+    },
+    orderBy: { dt_insert: 'desc' },
+  })
+
+  const lidas = await prisma.notificacao.findMany({
+    where: { destinatario_id: usuario.id, lida: true },
+    include: {
+      remetente: { select: { id: true, nome: true } },
+      tarefa: { select: { id: true, titulo: true, projeto_id: true, projeto: { select: { id: true, nome: true, equipe_id: true } } } },
+    },
+    orderBy: { dt_insert: 'desc' },
+    take: 20,
+  })
+
+  return { naoLidas, lidas }
+}
+
+export async function marcarComoLida(notificacaoId: string) {
+  const session = await auth()
+  if (!session?.user?.email) return
+
+  const usuario = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+  if (!usuario) return
+
+  await prisma.notificacao.updateMany({
+    where: { id: notificacaoId, destinatario_id: usuario.id },
+    data: { lida: true },
+  })
+  revalidatePath('/notificacoes')
+}
+
+export async function marcarComoNaoLida(notificacaoId: string) {
+  const session = await auth()
+  if (!session?.user?.email) return
+
+  const usuario = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+  if (!usuario) return
+
+  await prisma.notificacao.updateMany({
+    where: { id: notificacaoId, destinatario_id: usuario.id },
+    data: { lida: false },
+  })
+  revalidatePath('/notificacoes')
+}
+
+export async function marcarTodasComoLidas() {
+  const session = await auth()
+  if (!session?.user?.email) return
+
+  const usuario = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+  if (!usuario) return
+
+  await prisma.notificacao.updateMany({
+    where: { destinatario_id: usuario.id, lida: false },
+    data: { lida: true },
+  })
+  revalidatePath('/notificacoes')
 }
