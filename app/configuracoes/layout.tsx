@@ -18,26 +18,29 @@ export default async function ConfiguracoesLayout({
 
   if (!usuario) redirect('/login')
 
-  // Projetos recentes para alimentar a barra lateral (Global do Workspace)
-  const projetosIniciais = await prisma.projeto.findMany({
-    where: { 
-        ativo: true,
-        workspace_id: usuario.workspace_id 
-    },
-    orderBy: { dt_acesso: 'desc' },
-    take: 10
-  })
-
-  // Pegamos a primeira equipe apenas como contexto visual para evitar erros no layout
   const equipeVisual = usuario.equipes.length > 0 ? usuario.equipes[0].equipe : null
 
+  const [projetosIniciais, usuariosDoWorkspace, projetosParaSino] = await Promise.all([
+    prisma.projeto.findMany({ where: { ativo: true, workspace_id: usuario.workspace_id }, orderBy: { dt_acesso: 'desc' }, take: 10 }),
+    prisma.usuario.findMany({ where: { workspace_id: usuario.workspace_id }, select: { id: true, nome: true, email: true, cargo: true, imagem: true } }),
+    prisma.projeto.findMany({
+      where: { workspace_id: usuario.workspace_id, ativo: true },
+      include: {
+        colunas: { include: { coluna: true }, orderBy: { ordem: 'asc' } },
+        tarefas: { include: { usuario: true, coluna: true, prioridade: true, dificuldade: true, anexos: true, comentarios: { include: { usuario: true } } } }
+      }
+    })
+  ])
+
   return (
-    // O AuthenticatedLayout desenha a Sidebar e a Topbar ao redor da tela
     <AuthenticatedLayout
        usuario={usuario as unknown as import('@/types').Usuario}
        equipeAtual={equipeVisual}
        minhasEquipes={usuario.equipes.map(e => e.equipe)}
        projetosIniciais={projetosIniciais}
+       usuarioLogadoId={usuario.id}
+       usuariosDoWorkspace={usuariosDoWorkspace}
+       projetosParaSino={projetosParaSino as unknown as import('@/types').ProjetoComColunas[]}
     >
       {children}
     </AuthenticatedLayout>

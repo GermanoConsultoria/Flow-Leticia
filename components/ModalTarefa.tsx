@@ -55,6 +55,10 @@ export default function ModalTarefa({ tarefa, isOpen, onClose, usuarios, projeto
     // --- ESTADOS DO COMENTÁRIO ---
     const [novoComentario, setNovoComentario] = useState('')
     const [listaComentarios, setListaComentarios] = useState<ComentarioComUsuario[]>([])
+    const [mencaoQuery, setMencaoQuery] = useState<string | null>(null)
+    const [mencaoAtIndex, setMencaoAtIndex] = useState(0)  // posição do @ no texto
+    const [mencaoItemIndex, setMencaoItemIndex] = useState(0)  // item selecionado na lista
+    const textareaRef = { current: null as HTMLTextAreaElement | null }
     
     // Novidades para o Print
     const [printImagem, setPrintImagem] = useState<File | null>(null)
@@ -118,6 +122,42 @@ export default function ModalTarefa({ tarefa, isOpen, onClose, usuarios, projeto
     const limparPreview = () => {
         setPrintImagem(null)
         setPreviewUrl(null)
+    }
+
+    // --- AUTOCOMPLETE DE @MENÇÃO ---
+    const usuariosFiltrados = mencaoQuery !== null
+        ? usuarios.filter(u => u.nome.toLowerCase().startsWith(mencaoQuery.toLowerCase()) && u.id !== usuarioLogadoId)
+        : []
+
+    const handleComentarioChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+        const val = e.target.value
+        setNovoComentario(val)
+        const cursor = e.target.selectionStart ?? val.length
+        const textoAteCursor = val.slice(0, cursor)
+        const match = textoAteCursor.match(/@([\wÀ-ú][\wÀ-ú ]*)$/)
+        if (match) {
+            setMencaoQuery(match[1])
+            setMencaoAtIndex(textoAteCursor.length - match[0].length)
+            setMencaoItemIndex(0)
+        } else {
+            setMencaoQuery(null)
+        }
+    }
+
+    const handleSelecionarMencao = (nome: string) => {
+        const antes = novoComentario.slice(0, mencaoAtIndex)
+        const depois = novoComentario.slice(mencaoAtIndex + 1 + (mencaoQuery?.length ?? 0))
+        setNovoComentario(`${antes}@[${nome}] ${depois}`)
+        setMencaoQuery(null)
+        textareaRef.current?.focus()
+    }
+
+    const handleKeyDownComentario = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+        if (mencaoQuery === null || usuariosFiltrados.length === 0) return
+        if (e.key === 'ArrowDown') { e.preventDefault(); setMencaoItemIndex(i => Math.min(i + 1, usuariosFiltrados.length - 1)) }
+        if (e.key === 'ArrowUp') { e.preventDefault(); setMencaoItemIndex(i => Math.max(i - 1, 0)) }
+        if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); handleSelecionarMencao(usuariosFiltrados[mencaoItemIndex]?.nome ?? '') }
+        if (e.key === 'Escape') setMencaoQuery(null)
     }
 
     // --- ENVIO DO COMENTÁRIO ---
@@ -577,13 +617,32 @@ export default function ModalTarefa({ tarefa, isOpen, onClose, usuarios, projeto
                             <div className="flex gap-2 items-end">
                                 <div className="flex-1 relative">
                                     <textarea
+                                        ref={el => { textareaRef.current = el }}
                                         value={novoComentario}
-                                        onChange={e => setNovoComentario(e.target.value)}
-                                        onPaste={handlePaste} // <--- MÁGICA AQUI
-                                        placeholder="Escreva um comentário..."
+                                        onChange={handleComentarioChange}
+                                        onKeyDown={handleKeyDownComentario}
+                                        onPaste={handlePaste}
+                                        placeholder="Escreva um comentário... Use @ para mencionar"
                                         className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:border-indigo-500 outline-none resize-none h-[50px] min-h-[50px] max-h-[120px] custom-scrollbar-thin"
                                         disabled={isUploadingComment}
                                     />
+                                    {/* Dropdown de autocomplete de @menção */}
+                                    {mencaoQuery !== null && usuariosFiltrados.length > 0 && (
+                                        <div className="absolute bottom-full mb-1 left-0 w-52 bg-surface border border-border rounded-lg shadow-xl z-50 overflow-hidden">
+                                            {usuariosFiltrados.map((u, i) => (
+                                                <button
+                                                    key={u.id}
+                                                    onMouseDown={e => { e.preventDefault(); handleSelecionarMencao(u.nome) }}
+                                                    className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left transition-colors ${i === mencaoItemIndex ? 'bg-indigo-500/20 text-indigo-400' : 'hover:bg-surface-highlight text-foreground'}`}
+                                                >
+                                                    <div className="w-6 h-6 rounded-full bg-indigo-500/20 flex items-center justify-center text-[10px] font-bold text-indigo-400 shrink-0">
+                                                        {u.nome.substring(0, 2).toUpperCase()}
+                                                    </div>
+                                                    {u.nome}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    )}
                                 </div>
 
                                 <button

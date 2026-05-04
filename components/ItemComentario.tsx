@@ -136,7 +136,11 @@ export default function ItemComentario({ comentario, usuarioLogadoId, onDeleteSu
               
               {/* TEXTO DO COMENTÁRIO */}
               <p className="text-sm text-text-muted whitespace-pre-wrap break-words leading-relaxed">
-                  {comentario.texto}
+                  {comentario.texto.split(/(@\[[^\]]+\])/).map((parte, i) => {
+                    const match = parte.match(/^@\[([^\]]+)\]$/)
+                    if (match) return <span key={i} className="text-indigo-400 font-medium">@{match[1]}</span>
+                    return parte
+                  })}
               </p>
 
               {/* --- AQUI ENTRA O PRINT --- */}

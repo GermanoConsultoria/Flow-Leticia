@@ -356,6 +356,23 @@ export type Balancete = {
 }
 
 // =============================================================================
+// NOTIFICAÇÕES
+// =============================================================================
+
+export type NotificacaoComRelacoes = {
+  id: string
+  workspace_id: string
+  destinatario_id: string
+  remetente_id: string
+  tarefa_id: string
+  mensagem: string
+  lida: boolean
+  dt_insert: Date | string
+  remetente: { id: string; nome: string }
+  tarefa: { id: string; titulo: string; projeto_id: string; projeto?: { id: string; nome: string; equipe_id: string | null } | null }
+}
+
+// =============================================================================
 // RETORNO PADRÃO DAS SERVER ACTIONS
 // =============================================================================
 

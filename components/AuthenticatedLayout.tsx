@@ -9,7 +9,7 @@ import EquipeTopbar from '@/components/EquipeTopbar'
 import { signOut } from 'next-auth/react'
 import { Menu, ChevronDown, ChevronRight } from 'lucide-react'
 import Link from 'next/link'
-import type { Usuario, EquipeBasica, ProjetoRecente } from '@/types'
+import type { Usuario, EquipeBasica, ProjetoRecente, UsuarioBasico, ProjetoComColunas } from '@/types'
 
 interface AuthenticatedLayoutProps {
   children: React.ReactNode
@@ -17,9 +17,12 @@ interface AuthenticatedLayoutProps {
   equipeAtual: EquipeBasica | null
   minhasEquipes: EquipeBasica[]
   projetosIniciais: ProjetoRecente[]
+  usuarioLogadoId?: string
+  usuariosDoWorkspace?: UsuarioBasico[]
+  projetosParaSino?: ProjetoComColunas[]
 }
 
-export default function AuthenticatedLayout({ children, usuario, equipeAtual, minhasEquipes, projetosIniciais }: AuthenticatedLayoutProps) {
+export default function AuthenticatedLayout({ children, usuario, equipeAtual, minhasEquipes, projetosIniciais, usuarioLogadoId, usuariosDoWorkspace, projetosParaSino }: AuthenticatedLayoutProps) {
   const pathname = usePathname()
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const [showModalProjeto, setShowModalProjeto] = useState(false)
@@ -39,6 +42,9 @@ export default function AuthenticatedLayout({ children, usuario, equipeAtual, mi
         equipeAtual={equipeAtual}
         minhasEquipes={minhasEquipes || []}
         usuarioNome={usuario?.nome}
+        usuarioLogadoId={usuarioLogadoId}
+        usuariosDoWorkspace={usuariosDoWorkspace || []}
+        projetosParaSino={projetosParaSino || []}
         botaoMenu={
           <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="p-2 rounded-md hover:bg-surface-highlight/50 text-gray-400 hover:text-foreground transition-all">
             <Menu size={20} />

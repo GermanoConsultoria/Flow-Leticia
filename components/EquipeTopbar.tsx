@@ -5,17 +5,21 @@ import { useRouter, usePathname } from 'next/navigation'
 import Image from 'next/image'
 import { ChevronDown, Search, Globe, Key, LogOut } from 'lucide-react'
 import { signOut } from 'next-auth/react'
-import type { EquipeBasica } from '@/types'
+import type { EquipeBasica, UsuarioBasico, ProjetoComColunas } from '@/types'
 import ModalMinhaSenha from './ModalMinhaSenha'
+import SinoNotificacoes from './SinoNotificacoes'
 
 interface Props {
   equipeAtual: EquipeBasica | null
   minhasEquipes: EquipeBasica[]
   botaoMenu: React.ReactNode
   usuarioNome?: string
+  usuarioLogadoId?: string
+  usuariosDoWorkspace?: UsuarioBasico[]
+  projetosParaSino?: ProjetoComColunas[]
 }
 
-export default function EquipeTopbar({ equipeAtual, minhasEquipes, botaoMenu, usuarioNome }: Props) {
+export default function EquipeTopbar({ equipeAtual, minhasEquipes, botaoMenu, usuarioNome, usuarioLogadoId, usuariosDoWorkspace = [], projetosParaSino = [] }: Props) {
   const [menuEquipeOpen, setMenuEquipeOpen] = useState(false)
   const [menuUsuarioOpen, setMenuUsuarioOpen] = useState(false)
   const [modalSenhaAberto, setModalSenhaAberto] = useState(false)
@@ -118,8 +122,8 @@ export default function EquipeTopbar({ equipeAtual, minhasEquipes, botaoMenu, us
           </div>
         </div>
 
-        {/* 4. Menu do Usuário */}
-        <div className="ml-auto relative" ref={menuUsuarioRef}>
+        {/* 4. Menu do Usuário + Sino */}
+        <div className="ml-auto flex items-center gap-1" ref={menuUsuarioRef}>
           <button
             onClick={() => setMenuUsuarioOpen(!menuUsuarioOpen)}
             className="flex items-center gap-2 hover:bg-surface-highlight/50 px-2 py-1.5 rounded-lg transition-colors"
@@ -130,6 +134,14 @@ export default function EquipeTopbar({ equipeAtual, minhasEquipes, botaoMenu, us
             <span className="text-sm font-medium text-foreground hidden md:block">{usuarioNome?.split(' ')[0]}</span>
             <ChevronDown size={14} className="text-gray-400" />
           </button>
+
+          {usuarioLogadoId && (
+            <SinoNotificacoes
+              usuarioId={usuarioLogadoId}
+              usuarios={usuariosDoWorkspace}
+              projetos={projetosParaSino}
+            />
+          )}
 
           {menuUsuarioOpen && (
             <div className="absolute top-full right-0 mt-2 w-52 bg-surface rounded-xl shadow-xl border border-border overflow-hidden z-50">
