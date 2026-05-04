@@ -332,6 +332,16 @@ export type DadosMensaisBalancete = {
   lucro: number
 }
 
+export type ContratoEncerrando = {
+  id: string
+  descricao: string
+  valor: number
+  dt_ultima_parcela: string
+  dias_restantes: number
+  parcelas_restantes: number
+  total_parcelas: number
+}
+
 export type Balancete = {
   receitas: number
   despesas: number
@@ -342,6 +352,7 @@ export type Balancete = {
   receitas_por_conta: ItemBalanceteConta[]
   despesas_por_conta: ItemBalanceteConta[]
   dados_mensais: DadosMensaisBalancete[]
+  contratos_encerrando: ContratoEncerrando[]
 }
 
 // =============================================================================

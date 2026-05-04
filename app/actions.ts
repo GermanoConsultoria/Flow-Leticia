@@ -2133,6 +2133,67 @@ export async function getBalancete(dataInicio: string, dataFim: string) {
       }
     })
 
+  // Contratos encerrando: receitas parceladas onde faltam <= 90 dias para a última parcela
+  const hoje = new Date()
+  hoje.setHours(0, 0, 0, 0)
+  const em90dias = new Date(hoje)
+  em90dias.setDate(hoje.getDate() + 90)
+
+  // Buscar todas as parcelas de receita pendentes ou pagas agrupadas
+  const parcelasReceita = await prisma.lancamentoFinanceiro.findMany({
+    where: {
+      workspace_id: workspaceId,
+      tipo: 'RECEITA',
+      status: { not: 'CANCELADO' },
+      grupo_parcela_id: { not: null },
+    },
+    select: {
+      id: true,
+      descricao: true,
+      valor: true,
+      dt_vencimento: true,
+      grupo_parcela_id: true,
+      parcela_atual: true,
+      status: true,
+    },
+    orderBy: { dt_vencimento: 'asc' },
+  })
+
+  // Agrupar por grupo_parcela_id
+  const gruposMap = new Map<string, typeof parcelasReceita>()
+  for (const p of parcelasReceita) {
+    if (!p.grupo_parcela_id) continue
+    const grupo = gruposMap.get(p.grupo_parcela_id) ?? []
+    grupo.push(p)
+    gruposMap.set(p.grupo_parcela_id, grupo)
+  }
+
+  const contratos_encerrando = []
+  for (const [, parcelas] of gruposMap) {
+    const ultima = parcelas[parcelas.length - 1]
+    const dtUltima = new Date(ultima.dt_vencimento)
+    dtUltima.setHours(0, 0, 0, 0)
+    if (dtUltima > em90dias) continue
+
+    const diasRestantes = Math.ceil((dtUltima.getTime() - hoje.getTime()) / (1000 * 60 * 60 * 24))
+    if (diasRestantes < 0) continue // já encerrou
+
+    const parcelasRestantes = parcelas.filter(p => p.status === 'PENDENTE').length
+    const totalParcelas = parcelas.length
+
+    contratos_encerrando.push({
+      id: parcelas[0].id,
+      descricao: parcelas[0].descricao ?? '',
+      valor: toNumber(parcelas[0].valor),
+      dt_ultima_parcela: dtUltima.toISOString().split('T')[0],
+      dias_restantes: diasRestantes,
+      parcelas_restantes: parcelasRestantes,
+      total_parcelas: totalParcelas,
+    })
+  }
+
+  contratos_encerrando.sort((a, b) => a.dias_restantes - b.dias_restantes)
+
   return {
     receitas,
     despesas,
@@ -2143,5 +2204,6 @@ export async function getBalancete(dataInicio: string, dataFim: string) {
     receitas_por_conta: Array.from(receitasPorConta.entries()).map(([plano_contas_id, v]) => ({ plano_contas_id, nome: v.nome, total: v.total })),
     despesas_por_conta: Array.from(despesasPorConta.entries()).map(([plano_contas_id, v]) => ({ plano_contas_id, nome: v.nome, total: v.total })),
     dados_mensais,
+    contratos_encerrando,
   }
 }

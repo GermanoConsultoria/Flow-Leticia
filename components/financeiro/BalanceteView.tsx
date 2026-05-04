@@ -7,7 +7,7 @@ import {
   BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
   XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid
 } from 'recharts'
-import type { Balancete } from '@/types'
+import type { Balancete, ContratoEncerrando } from '@/types'
 
 interface Props {
   balancete: Balancete | null
@@ -252,10 +252,55 @@ export default function BalanceteView({ balancete, dataInicio, dataFim }: Props)
         </div>
       )}
 
+      {/* Contratos encerrando */}
+      {b.contratos_encerrando.length > 0 && (
+        <ContratosEncerrando contratos={b.contratos_encerrando} />
+      )}
+
       {/* Tabelas por conta */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <TabelaConta titulo="Receitas por Conta" itens={b.receitas_por_conta} total={b.receitas} cor="text-emerald-400" />
         <TabelaConta titulo="Despesas por Conta" itens={b.despesas_por_conta} total={b.despesas} cor="text-red-400" />
+      </div>
+    </div>
+  )
+}
+
+function ContratosEncerrando({ contratos }: { contratos: ContratoEncerrando[] }) {
+  function faixa(dias: number) {
+    if (dias <= 30) return { bg: 'bg-red-500/10', border: 'border-red-500/30', badge: 'bg-red-500/20 text-red-400 border-red-500/30', dot: 'bg-red-500' }
+    if (dias <= 60) return { bg: 'bg-orange-500/10', border: 'border-orange-500/30', badge: 'bg-orange-500/20 text-orange-400 border-orange-500/30', dot: 'bg-orange-500' }
+    return { bg: 'bg-yellow-500/10', border: 'border-yellow-500/30', badge: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30', dot: 'bg-yellow-500' }
+  }
+
+  return (
+    <div className="bg-surface border border-border rounded-xl overflow-hidden">
+      <div className="px-4 py-3 border-b border-border flex items-center gap-2">
+        <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse" />
+        <h2 className="text-sm font-semibold text-gray-300">Contratos Encerrando em até 90 dias</h2>
+        <span className="ml-auto text-xs bg-surface-highlight border border-border rounded-full px-2 py-0.5 text-gray-400">{contratos.length}</span>
+      </div>
+      <div className="divide-y divide-border">
+        {contratos.map(c => {
+          const f = faixa(c.dias_restantes)
+          const dtFormatada = new Date(c.dt_ultima_parcela + 'T12:00:00').toLocaleDateString('pt-BR')
+          return (
+            <div key={c.id} className={`flex items-center justify-between px-4 py-3 ${f.bg}`}>
+              <div className="flex items-center gap-3 min-w-0">
+                <div className={`w-2 h-2 rounded-full shrink-0 ${f.dot}`} />
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-foreground truncate">{c.descricao || '(sem descrição)'}</p>
+                  <p className="text-xs text-gray-500">Última parcela: {dtFormatada} · {c.parcelas_restantes}/{c.total_parcelas} parcelas restantes</p>
+                </div>
+              </div>
+              <div className="shrink-0 ml-4">
+                <span className={`text-xs font-bold px-2.5 py-1 rounded-full border ${f.badge}`}>
+                  {c.dias_restantes === 0 ? 'Vence hoje' : `${c.dias_restantes} dias`}
+                </span>
+              </div>
+            </div>
+          )
+        })}
       </div>
     </div>
   )
