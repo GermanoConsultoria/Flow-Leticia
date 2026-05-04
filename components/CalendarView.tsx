@@ -203,11 +203,11 @@ function CalendarDayCell({ dia, tarefas, onDrop, onClickTask, viewMode }: Calend
     
     return (
         <div ref={dropRef as unknown as React.LegacyRef<HTMLDivElement>} className={`flex-1 min-w-[140px] flex flex-col h-full transition-colors ${bgClass}`}>
-            <div className={`p-3 text-center border-b border-border ${isHoje ? 'bg-indigo-500/10' : 'bg-surface-highlight/30'}`}>
-                <p className="text-xs font-bold text-text-muted uppercase">{dia.toLocaleDateString('pt-BR', { weekday: 'short' })}</p>
-                <p className={`text-xl font-bold mt-1 ${isHoje ? 'text-indigo-400' : 'text-foreground'}`}>{dia.getDate()}</p>
+            <div className={`px-2 py-1.5 text-center border-b border-border ${isHoje ? 'bg-indigo-500/10' : 'bg-surface-highlight/30'}`}>
+                <p className="text-[10px] font-bold text-text-muted uppercase">{dia.toLocaleDateString('pt-BR', { weekday: 'short' })}</p>
+                <p className={`text-base font-bold ${isHoje ? 'text-indigo-400' : 'text-foreground'}`}>{dia.getDate()}</p>
             </div>
-            <div className="p-2 flex-1 overflow-y-auto space-y-2 custom-scrollbar-thin">
+            <div className="p-1.5 flex-1 overflow-y-auto space-y-1 custom-scrollbar-thin">
                 {tarefas.map(t => <DraggableTaskCard key={t.id} tarefa={t} onClick={() => onClickTask(t)} />)}
             </div>
         </div>
@@ -250,24 +250,23 @@ function DraggableTaskCard({ tarefa, onClick }: { tarefa: TarefaComRelacoes; onC
 
     return (
         <div ref={dragRef as unknown as React.LegacyRef<HTMLDivElement>} onClick={onClick}
-            className={`p-3 rounded-lg border shadow-sm cursor-pointer group transition-all 
-            ${isDragging ? 'opacity-40 pointer-events-none scale-95 grayscale' : 'opacity-100'} 
-            ${tarefa.concluida ? 'bg-surface-highlight/30 border-border text-text-muted' : 'bg-surface border-border hover:border-indigo-400 hover:shadow-md'}`}>
-            
-            <div className={`w-8 h-1 rounded-full mb-2 ${tarefa.prioridade_id === 3 ? 'bg-red-500' : (tarefa.prioridade_id === 2 ? 'bg-orange-500' : 'bg-green-500')}`}></div>
-            <p className={`text-sm font-medium leading-tight mb-2 ${tarefa.concluida ? 'line-through text-text-muted' : 'text-foreground'}`}>{tarefa.titulo}</p>
-            
-            <div className="flex justify-between items-center border-t border-border pt-2 mt-1">
-                <div className="flex items-center gap-1 min-w-0">
-                    <p className="text-[10px] text-text-muted font-bold uppercase truncate">{tarefa.projeto?.nome}</p>
-                    {extrairHoraBRT(tarefa.dt_vencimento) && (
-                        <span className="text-[10px] text-indigo-400 shrink-0">{extrairHoraBRT(tarefa.dt_vencimento)}</span>
-                    )}
-                </div>
+            className={`px-2 py-1.5 rounded border cursor-pointer group transition-all
+            ${isDragging ? 'opacity-40 pointer-events-none scale-95 grayscale' : 'opacity-100'}
+            ${tarefa.concluida ? 'bg-surface-highlight/30 border-border text-text-muted' : 'bg-surface border-border hover:border-indigo-400 hover:shadow-sm'}`}>
+
+            <div className="flex items-start justify-between gap-1 mb-0.5">
+                <div className={`w-1 h-1 rounded-full mt-1.5 shrink-0 ${tarefa.prioridade_id === 3 ? 'bg-red-500' : (tarefa.prioridade_id === 2 ? 'bg-orange-500' : 'bg-green-500')}`}></div>
+                <p className={`text-xs font-medium leading-tight flex-1 ${tarefa.concluida ? 'line-through text-text-muted' : 'text-foreground'}`}>{tarefa.titulo}</p>
                 {tarefa.usuario && (
-                    <div className="w-5 h-5 rounded-full bg-indigo-500/10 flex items-center justify-center text-[9px] font-bold text-indigo-400 border border-indigo-500/20 shrink-0" title={tarefa.usuario.nome}>
-                        {tarefa.usuario.nome.substring(0, 2).toUpperCase()}
+                    <div className="w-4 h-4 rounded-full bg-indigo-500/10 flex items-center justify-center text-[8px] font-bold text-indigo-400 border border-indigo-500/20 shrink-0" title={tarefa.usuario.nome}>
+                        {tarefa.usuario.nome.substring(0, 1).toUpperCase()}
                     </div>
+                )}
+            </div>
+            <div className="flex items-center gap-1 pl-2">
+                <p className="text-[9px] text-text-muted font-bold uppercase truncate">{tarefa.projeto?.nome}</p>
+                {extrairHoraBRT(tarefa.dt_vencimento) && (
+                    <span className="text-[9px] text-indigo-400 shrink-0">{extrairHoraBRT(tarefa.dt_vencimento)}</span>
                 )}
             </div>
         </div>

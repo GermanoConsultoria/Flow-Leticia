@@ -82,7 +82,7 @@ export default async function ProjetoPage({ params }: { params: Promise<{ id: st
     <div className="flex flex-col h-full bg-background">
       
       {/* HEADER */}
-      <header className="px-8 py-6 bg-surface border-b border-border flex justify-between items-center sticky top-0 z-20">
+      <header className="px-6 py-3 bg-surface border-b border-border flex justify-between items-center sticky top-0 z-20">
         <div>
           <div className="flex items-center gap-3">
             <div className="flex items-center">
@@ -150,7 +150,7 @@ export default async function ProjetoPage({ params }: { params: Promise<{ id: st
       </header>
 
       {/* ÁREA DE CONTEÚDO */}
-      <div className="flex-1 overflow-hidden p-8">
+      <div className="flex-1 overflow-hidden p-4">
         
         {colunasDoKanban.length === 0 ? (
           <div className="text-center py-20 border-2 border-dashed border-border rounded-xl bg-surface/50">

@@ -69,16 +69,6 @@ export default async function MinhasTarefasPage({ params }: { params: Promise<{ 
   return (
     <div className="flex flex-col h-full bg-background p-0">
       
-      <header className="mb-2 flex-shrink-0 flex justify-between items-end px-1">
-        <div>
-            <h1 className="text-lg lg:text-2xl font-bold text-foreground">
-                {usuario.role === 'OWNER' ? 'Visão Geral (Admin)' : 'Minhas Tarefas'}
-            </h1>
-            <p className="text-[10px] lg:text-sm text-text-muted leading-tight">
-                {usuario.role === 'OWNER' ? 'Gerencie todas as tarefas desta equipe.' : 'Suas pendências nesta equipe.'}
-            </p>
-        </div>
-      </header>
 
       <div className="flex-1 flex flex-col min-h-0">
         <MinhasTarefasView
