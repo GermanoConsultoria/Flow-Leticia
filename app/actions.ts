@@ -688,7 +688,21 @@ export async function criarProjeto(formData: FormData): Promise<ActionResult<{ i
       }
   })
 
-  // 2. Se for uma Implantação Onblox, injeta as Colunas Padrão automaticamente!
+  // 2a. Se for projeto em branco, vincula as colunas selecionadas no modal
+  if (!isTemplateOnblox) {
+    const colunasIds = formData.getAll('colunas') as string[]
+    if (colunasIds.length > 0) {
+      await prisma.projetoColuna.createMany({
+        data: colunasIds.map((colunaId, index) => ({
+          projeto_id: projeto.id,
+          coluna_id: colunaId,
+          ordem: index + 1,
+        }))
+      })
+    }
+  }
+
+  // 2b. Se for uma Implantação Onblox, injeta as Colunas Padrão automaticamente!
   if (isTemplateOnblox && equipeId) {
       const colunasPadrao = [
           { nome: 'MODELAGEM', cor: '#3b82f6' }, // Azul

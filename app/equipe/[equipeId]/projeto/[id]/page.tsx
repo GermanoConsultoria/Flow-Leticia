@@ -8,6 +8,7 @@ import { redirect } from 'next/navigation'
 import ModalEditarProjeto from '@/components/ModalEditarProjeto'
 import ModalImportarPacote from '@/components/ModalImportarPacote'
 import ModalGantt from '@/components/ModalGantt'
+import BotaoCopiarImportacao from '@/components/BotaoCopiarImportacao'
 import { formatarDataBR, hojeNoFusoBrasil, parseDateLocal } from '@/lib/date'
 
 export default async function ProjetoPage({ params }: { params: Promise<{ id: string, equipeId: string }> }) {
@@ -114,6 +115,7 @@ export default async function ProjetoPage({ params }: { params: Promise<{ id: st
         </div>
 
         <div className="flex items-center gap-3">
+          <BotaoCopiarImportacao projetoId={projeto.id} projetoNome={projeto.nome} />
           {projeto.ativo && (
             <>
                 <ModalGantt
