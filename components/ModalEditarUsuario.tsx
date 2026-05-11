@@ -7,13 +7,14 @@ import { editarUsuario } from '@/app/actions'
 interface Props {
   isOpen: boolean
   onClose: () => void
-  usuario: { id: string; nome: string; email: string; cargo: string | null }
+  usuario: { id: string; nome: string; email: string; cargo: string | null; role: string }
 }
 
 export default function ModalEditarUsuario({ isOpen, onClose, usuario }: Props) {
   const [nome, setNome] = useState(usuario.nome)
   const [email, setEmail] = useState(usuario.email)
   const [cargo, setCargo] = useState(usuario.cargo || '')
+  const [role, setRole] = useState(usuario.role)
   const [isSaving, setIsSaving] = useState(false)
 
   if (!isOpen) return null
@@ -21,7 +22,7 @@ export default function ModalEditarUsuario({ isOpen, onClose, usuario }: Props) 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setIsSaving(true)
-    const resultado = await editarUsuario(usuario.id, { nome, email, cargo })
+    const resultado = await editarUsuario(usuario.id, { nome, email, cargo, role })
     setIsSaving(false)
     if (!resultado.success) {
       toast.error(resultado.error)
@@ -63,6 +64,18 @@ export default function ModalEditarUsuario({ isOpen, onClose, usuario }: Props) 
               placeholder="Ex: Designer, Copywriter..."
               className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-foreground focus:ring-2 focus:ring-indigo-500 outline-none placeholder-text-muted"
             />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-text-muted uppercase mb-1">Perfil de Acesso</label>
+            <select
+              value={role} onChange={e => setRole(e.target.value)}
+              className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-foreground focus:ring-2 focus:ring-indigo-500 outline-none"
+            >
+              <option value="MEMBER">Membro</option>
+              <option value="MANAGER">Gerente</option>
+              <option value="OWNER">Administrador</option>
+              <option value="USER">Usuário</option>
+            </select>
           </div>
           <div className="flex justify-end gap-2 pt-4 border-t border-border">
             <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-text-muted hover:text-foreground">Cancelar</button>

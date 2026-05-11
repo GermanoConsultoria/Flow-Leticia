@@ -62,8 +62,8 @@ export default function AuthenticatedLayout({ children, usuario, equipeAtual, mi
                   {/* O Início agora aponta para a raiz Global (/) */}
                   <SidebarLink href="/" icon="🏠" label="Início" isOpen={isSidebarOpen} active={pathname === '/'} />
 
-                  {/* MÓDULO FINANCEIRO */}
-                  <div>
+                  {/* MÓDULO FINANCEIRO — apenas OWNER */}
+                  {usuario?.role === 'OWNER' && <div>
                     {isSidebarOpen ? (
                       <button
                         onClick={() => setFinanceiroAberto(v => !v)}
@@ -84,7 +84,7 @@ export default function AuthenticatedLayout({ children, usuario, equipeAtual, mi
                         <SubSidebarLink href="/financeiro/plano-contas" label="Plano de Contas" active={pathname?.startsWith('/financeiro/plano-contas')} />
                       </div>
                     )}
-                  </div>
+                  </div>}
 
                   {/* O Resto aponta para a equipe selecionada */}
                   {equipeAtual?.id && (

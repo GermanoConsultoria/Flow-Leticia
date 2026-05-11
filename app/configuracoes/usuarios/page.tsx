@@ -70,9 +70,7 @@ export default async function GestaoUsuariosPage() {
                       (Ou seja, o Owner pode editar todo mundo, menos outros Owners se existissem, 
                       ou a si mesmo se quiser travar essa lógica)
                    */}
-                   {u.role !== 'OWNER' && (
-                      <AcoesUsuario usuario={u} /> 
-                   )}
+                   <AcoesUsuario usuario={u} />
                 </td>
               </tr>
             ))}
