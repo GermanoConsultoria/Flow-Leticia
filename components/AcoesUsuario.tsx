@@ -12,6 +12,7 @@ interface Props {
     nome: string
     email: string
     cargo: string | null
+    role: string
     ativo: boolean
   }
 }

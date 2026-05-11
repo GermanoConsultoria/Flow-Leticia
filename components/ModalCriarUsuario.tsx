@@ -46,7 +46,7 @@ export default function ModalCriarUsuario() {
 
               <div>
                 <label className="block text-xs font-semibold text-text-muted uppercase mb-1">E-mail de Acesso</label>
-                <input name="email" type="email" required className="w-full bg-surface-highlight border border-border rounded-lg px-3 py-2 text-foreground focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="joao@empresa.com" />
+                <input name="email" type="email" required autoComplete="off" className="w-full bg-surface-highlight border border-border rounded-lg px-3 py-2 text-foreground focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="joao@empresa.com" />
               </div>
 
               <div>
@@ -55,8 +55,18 @@ export default function ModalCriarUsuario() {
               </div>
 
               <div>
+                <label className="block text-xs font-semibold text-text-muted uppercase mb-1">Perfil de Acesso</label>
+                <select name="role" className="w-full bg-surface-highlight border border-border rounded-lg px-3 py-2 text-foreground focus:ring-2 focus:ring-indigo-500 outline-none">
+                  <option value="MEMBER">Membro</option>
+                  <option value="MANAGER">Gerente</option>
+                  <option value="OWNER">Administrador</option>
+                  <option value="USER">Usuário</option>
+                </select>
+              </div>
+
+              <div>
                 <label className="block text-xs font-semibold text-text-muted uppercase mb-1">Senha Inicial</label>
-                <input name="senha" type="password" required className="w-full bg-surface-highlight border border-border rounded-lg px-3 py-2 text-foreground focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="******" />
+                <input name="senha" type="password" required autoComplete="new-password" className="w-full bg-surface-highlight border border-border rounded-lg px-3 py-2 text-foreground focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="******" />
                 <p className="text-[10px] text-text-muted mt-1">O usuário poderá alterar depois.</p>
               </div>
 

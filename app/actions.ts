@@ -845,8 +845,9 @@ export async function criarNovoUsuario(formData: FormData) {
   const email = formData.get('email') as string
   const senha = formData.get('senha') as string
   const cargo = formData.get('cargo') as string
-  let role = formData.get('role') as string
-  if (role !== 'MANAGER') role = 'MEMBER'
+  const roleRaw = (formData.get('role') as string) || ''
+  const rolesValidas = ['OWNER', 'MANAGER', 'MEMBER', 'USER']
+  const role = rolesValidas.includes(roleRaw) ? roleRaw : 'MEMBER'
 
   const validacao = schemaCriarUsuario.safeParse({ nome, email, senha, cargo })
   if (!validacao.success) {
@@ -922,7 +923,7 @@ export async function alterarSenhaUsuario(usuarioId: string, novaSenha: string) 
   return { success: true }
 }
 
-export async function editarUsuario(usuarioId: string, dados: { nome: string; email: string; cargo?: string }): Promise<ActionResult<undefined>> {
+export async function editarUsuario(usuarioId: string, dados: { nome: string; email: string; cargo?: string; role?: string }): Promise<ActionResult<undefined>> {
   const session = await auth()
   const solicitante = await prisma.usuario.findUnique({ where: { email: session?.user?.email || '' } })
   if (solicitante?.role !== 'OWNER') return { success: false, error: 'Apenas o OWNER pode editar usuários.' }
@@ -932,9 +933,17 @@ export async function editarUsuario(usuarioId: string, dados: { nome: string; em
   const emailEmUso = await prisma.usuario.findFirst({ where: { email: dados.email, NOT: { id: usuarioId } } })
   if (emailEmUso) return { success: false, error: 'Este e-mail já está em uso por outro usuário.' }
 
+  const rolesValidas = ['OWNER', 'MANAGER', 'MEMBER', 'USER']
+  const roleValida = dados.role && rolesValidas.includes(dados.role) ? dados.role : undefined
+
   await prisma.usuario.update({
     where: { id: usuarioId },
-    data: { nome: dados.nome.trim(), email: dados.email.trim().toLowerCase(), cargo: dados.cargo?.trim() || null },
+    data: {
+      nome: dados.nome.trim(),
+      email: dados.email.trim().toLowerCase(),
+      cargo: dados.cargo?.trim() || null,
+      ...(roleValida ? { role: roleValida as any } : {}),
+    },
   })
 
   revalidatePath('/configuracoes/usuarios')
