@@ -123,7 +123,7 @@ export default function EquipeTopbar({ equipeAtual, minhasEquipes, botaoMenu, us
         </div>
 
         {/* 4. Menu do Usuário + Sino */}
-        <div className="ml-auto flex items-center gap-1" ref={menuUsuarioRef}>
+        <div className="ml-auto flex items-center gap-1 relative" ref={menuUsuarioRef}>
           <button
             onClick={() => setMenuUsuarioOpen(!menuUsuarioOpen)}
             className="flex items-center gap-2 hover:bg-surface-highlight/50 px-2 py-1.5 rounded-lg transition-colors"
