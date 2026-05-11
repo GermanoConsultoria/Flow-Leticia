@@ -67,11 +67,12 @@ export default function ModalAlterarSenha({ isOpen, onClose, usuario }: Props) {
           </p>
   
           <div className="relative mb-6">
-              <input 
+              <input
                   type={mostrarSenha ? "text" : "password"}
                   value={novaSenha}
                   onChange={e => setNovaSenha(e.target.value)}
                   placeholder="Digite a nova senha..."
+                  autoComplete="new-password"
                   className="w-full bg-surface-highlight/10 border border-border rounded-lg px-4 py-3 text-foreground focus:ring-2 focus:ring-amber-500 outline-none pr-12"
               />
               <button 

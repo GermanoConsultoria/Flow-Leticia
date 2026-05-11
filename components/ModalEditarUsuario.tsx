@@ -45,7 +45,7 @@ export default function ModalEditarUsuario({ isOpen, onClose, usuario }: Props) 
             <label className="block text-xs font-semibold text-text-muted uppercase mb-1">Nome</label>
             <input
               value={nome} onChange={e => setNome(e.target.value)}
-              required autoFocus
+              required autoFocus autoComplete="off"
               className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-foreground focus:ring-2 focus:ring-indigo-500 outline-none"
             />
           </div>
@@ -53,7 +53,7 @@ export default function ModalEditarUsuario({ isOpen, onClose, usuario }: Props) 
             <label className="block text-xs font-semibold text-text-muted uppercase mb-1">E-mail</label>
             <input
               type="email" value={email} onChange={e => setEmail(e.target.value)}
-              required
+              required autoComplete="off"
               className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-foreground focus:ring-2 focus:ring-indigo-500 outline-none"
             />
           </div>
