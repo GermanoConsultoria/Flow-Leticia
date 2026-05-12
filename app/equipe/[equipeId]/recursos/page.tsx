@@ -17,17 +17,27 @@ export default async function RecursosPage({ params }: { params: Promise<{ equip
   const equipe = await prisma.equipe.findUnique({ where: { id: equipeId } })
   if (!equipe) redirect('/')
 
-  const recursos = await prisma.recursoEquipe.findMany({
-    where: { equipe_id: equipeId },
-    orderBy: [{ ordem: 'asc' }]
-  })
+  const [recursos, membroEquipe] = await Promise.all([
+    prisma.recursoEquipe.findMany({
+      where: { equipe_id: equipeId },
+      orderBy: [{ ordem: 'asc' }]
+    }),
+    prisma.equipeUsuario.findUnique({
+      where: { equipe_id_usuario_id: { equipe_id: equipeId, usuario_id: usuarioLogado.id } }
+    })
+  ])
+
+  const roleNaEquipe = membroEquipe?.role ?? 'MEMBER'
+  const roleEfetivo = usuarioLogado.role === 'OWNER' || usuarioLogado.role === 'MANAGER'
+    ? usuarioLogado.role
+    : roleNaEquipe
 
   return (
     <RecursosView
       equipeId={equipeId}
       equipeNome={equipe.nome}
       recursosIniciais={recursos}
-      roleUsuario={usuarioLogado.role}
+      roleUsuario={roleEfetivo}
     />
   )
 }
