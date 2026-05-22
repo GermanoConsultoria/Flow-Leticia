@@ -134,7 +134,6 @@ export default function MinhasTarefasView({
       const idsAntigos = JSON.stringify(prev.map(c => c.id))
       const idsNovos = JSON.stringify(novas.map(c => c.id))
       if (idsAntigos !== idsNovos) return novas
-      // IDs iguais: preserva a ordem atual, mas atualiza datas e outros campos
       const mapaNovas = Object.fromEntries(novas.map(c => [c.id, c]))
       return prev.map(c => ({ ...c, ...mapaNovas[c.id] }))
     })
@@ -440,15 +439,12 @@ function KanbanColumn({
         atualizarDatasEtapa(projetoIdColuna, id, inicio || null, fim || null, equipeIdColuna)
     }
 
-    // Estado local para animação instantânea de ordenação
     const [localTarefas, setLocalTarefas] = useState<TarefaComRelacoes[]>(tarefas)
 
-    // Sincroniza sempre que a propriedade externa mudar
     useEffect(() => {
         setLocalTarefas([...tarefas].sort((a, b) => (a.ordem || 0) - (b.ordem || 0)))
     }, [tarefas])
 
-    // Função que troca os cards de lugar VISUALMENTE
     const moveCard = useCallback((dragIndex: number, hoverIndex: number) => {
         setLocalTarefas((prev: TarefaComRelacoes[]) => {
             const atualizadas = [...prev]
@@ -459,7 +455,6 @@ function KanbanColumn({
         })
     }, [])
 
-    // Função que SALVA a ordem no banco de dados quando soltamos o clique
     const saveOrder = useCallback(() => {
         const sofreuAlteracao = localTarefas.some((t, i) => t.id !== tarefas[i]?.id)
 
@@ -476,7 +471,6 @@ function KanbanColumn({
         }
     }, [localTarefas, tarefas, startTransitionOrder])
 
-    // DRAG DA COLUNA
     const [{ isDraggingColumn }, dragColumn] = useDrag({
         type: ItemTypes.COLUMN,
         item: { index },
@@ -484,7 +478,6 @@ function KanbanColumn({
         collect: (monitor) => ({ isDraggingColumn: monitor.isDragging() }),
     }, [index, tipo, onTrocarColuna])
 
-    // DROP DA COLUNA
     const [{ isOverColumn }, dropColumn] = useDrop({
         accept: ItemTypes.COLUMN,
         drop: (item: { index: number }) => {
@@ -501,7 +494,6 @@ function KanbanColumn({
 
     dropColumn(ref)
     
-    // DROP DE TAREFA (Mover de uma coluna para a outra)
     const [{ isOverTask }, dropTask] = useDrop(() => ({
         accept: ItemTypes.TASK,
         drop: (item: { id: string, colunaId: string }) => { 
@@ -641,7 +633,16 @@ function DraggableKanbanCard({ tarefa, index, moveCard, saveOrder, onCheck, onOp
             
             <div className="pl-2">
                 <div className="flex justify-between items-start mb-1">
-                    <span className={`text-[10px] border px-1.5 rounded uppercase font-semibold ${tarefa.concluida ? 'bg-green-500/10 border-green-500/20 text-green-500' : 'bg-surface-highlight border-border text-text-muted'}`}>{tarefa.concluida ? 'Concluída' : (tarefa.coluna?.nome || 'A Fazer')}</span>
+                    <div className="flex items-center gap-1">
+                        <span className={`text-[10px] border px-1.5 rounded uppercase font-semibold ${tarefa.concluida ? 'bg-green-500/10 border-green-500/20 text-green-500' : 'bg-surface-highlight border-border text-text-muted'}`}>
+                            {tarefa.concluida ? 'Concluída' : (tarefa.coluna?.nome || 'A Fazer')}
+                        </span>
+                        {tarefa.formato && (
+                            <span className="text-[10px] border px-1.5 rounded uppercase font-semibold bg-surface-highlight border-border text-text-muted">
+                                {tarefa.formato}
+                            </span>
+                        )}
+                    </div>
                     <input type="checkbox" checked={tarefa.concluida} onChange={() => onCheck(tarefa.id, tarefa.concluida, tarefa.projeto_id)} onClick={(e) => e.stopPropagation()} className="w-4 h-4 rounded border-gray-400 text-indigo-600 focus:ring-indigo-500 cursor-pointer bg-surface" />
                 </div>
                 <h4 className={`font-semibold text-foreground text-sm mb-2 leading-tight ${tarefa.concluida ? 'line-through text-text-muted' : ''}`}>{tarefa.titulo}</h4>

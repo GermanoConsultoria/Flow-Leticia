@@ -351,6 +351,7 @@ export type Balancete = {
   a_pagar: number
   receitas_por_conta: ItemBalanceteConta[]
   despesas_por_conta: ItemBalanceteConta[]
+  lancamentos_por_conta: Record<string, { descricao: string; valor: number; status: string; dt_vencimento: Date }[]>
   dados_mensais: DadosMensaisBalancete[]
   contratos_encerrando: ContratoEncerrando[]
 }
