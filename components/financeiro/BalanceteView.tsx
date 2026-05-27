@@ -259,8 +259,8 @@ export default function BalanceteView({ balancete, dataInicio, dataFim }: Props)
 
       {/* Tabelas por conta */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <TabelaConta titulo="Receitas por Conta" itens={b.receitas_por_conta} total={b.receitas} cor="text-emerald-400" />
-        <TabelaConta titulo="Despesas por Conta" itens={b.despesas_por_conta} total={b.despesas} cor="text-red-400" />
+        <TabelaConta titulo="Receitas por Conta" itens={b.receitas_por_conta} total={b.receitas} cor="text-emerald-400" lancamentosPorConta={b.lancamentos_por_conta} />
+        <TabelaConta titulo="Despesas por Conta" itens={b.despesas_por_conta} total={b.despesas} cor="text-red-400" lancamentosPorConta={b.lancamentos_por_conta} />
       </div>
     </div>
   )
@@ -311,12 +311,22 @@ function TabelaConta({
   itens,
   total,
   cor,
+  lancamentosPorConta,
 }: {
   titulo: string
   itens: { plano_contas_id: string; nome: string; total: number }[]
   total: number
   cor: string
+  lancamentosPorConta: Record<string, { descricao: string; valor: number; status: string; dt_vencimento: Date }[]>
 }) {
+  const [contaAberta, setContaAberta] = useState<string | null>(null)
+
+  const statusLabel: Record<string, { label: string; cor: string }> = {
+    PAGO:      { label: 'Pago',     cor: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' },
+    PENDENTE:  { label: 'Pendente', cor: 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20' },
+    CANCELADO: { label: 'Cancelado',cor: 'bg-gray-500/10 text-gray-400 border-gray-500/20' },
+  }
+
   return (
     <div className="bg-surface border border-border rounded-xl overflow-hidden">
       <div className="px-4 py-3 border-b border-border">
@@ -337,15 +347,59 @@ function TabelaConta({
             {itens
               .sort((a, b) => b.total - a.total)
               .map(item => (
-                <tr key={item.plano_contas_id} className="hover:bg-background/50">
-                  <td className="px-4 py-2.5 text-gray-300">{item.nome}</td>
-                  <td className={`px-4 py-2.5 text-right font-medium ${cor}`}>
-                    {item.total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
-                  </td>
-                  <td className="px-4 py-2.5 text-right text-gray-500">
-                    {total > 0 ? `${((item.total / total) * 100).toFixed(1)}%` : '—'}
-                  </td>
-                </tr>
+                <>
+                  <tr
+                    key={item.plano_contas_id}
+                    className="hover:bg-background/50 cursor-pointer"
+                    onClick={() => setContaAberta(contaAberta === item.plano_contas_id ? null : item.plano_contas_id)}
+                  >
+                    <td className="px-4 py-2.5 text-gray-300 flex items-center gap-2">
+                      <span className={`text-gray-500 transition-transform text-xs ${contaAberta === item.plano_contas_id ? 'rotate-90' : ''}`}>▶</span>
+                      {item.nome}
+                    </td>
+                    <td className={`px-4 py-2.5 text-right font-medium ${cor}`}>
+                      {item.total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                    </td>
+                    <td className="px-4 py-2.5 text-right text-gray-500">
+                      {total > 0 ? `${((item.total / total) * 100).toFixed(1)}%` : '—'}
+                    </td>
+                  </tr>
+
+                  {contaAberta === item.plano_contas_id && (
+                    <tr key={`${item.plano_contas_id}-detalhe`}>
+                      <td colSpan={3} className="px-0 py-0 bg-background/40">
+                        <table className="w-full text-xs">
+                          <thead>
+                            <tr className="text-gray-500 uppercase border-b border-border">
+                              <th className="text-left px-8 py-2">Descrição</th>
+                              <th className="text-center px-4 py-2">Status</th>
+                              <th className="text-right px-4 py-2">Vencimento</th>
+                              <th className="text-right px-4 py-2">Valor</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-border/50">
+                            {(lancamentosPorConta[item.plano_contas_id] ?? []).map((l, i) => {
+                              const s = statusLabel[l.status] ?? { label: l.status, cor: 'bg-gray-500/10 text-gray-400 border-gray-500/20' }
+                              const dt = new Date(l.dt_vencimento).toLocaleDateString('pt-BR', { timeZone: 'UTC' })
+                              return (
+                                <tr key={i} className="hover:bg-surface-highlight/20">
+                                  <td className="px-8 py-2 text-gray-400">{l.descricao}</td>
+                                  <td className="px-4 py-2 text-center">
+                                    <span className={`px-2 py-0.5 rounded-full border text-[10px] font-semibold ${s.cor}`}>{s.label}</span>
+                                  </td>
+                                  <td className="px-4 py-2 text-right text-gray-500">{dt}</td>
+                                  <td className={`px-4 py-2 text-right font-medium ${cor}`}>
+                                    {l.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                                  </td>
+                                </tr>
+                              )
+                            })}
+                          </tbody>
+                        </table>
+                      </td>
+                    </tr>
+                  )}
+                </>
               ))}
             <tr className="border-t-2 border-border font-semibold">
               <td className="px-4 py-2.5 text-gray-300">Total</td>

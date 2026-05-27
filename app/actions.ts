@@ -2240,6 +2240,19 @@ export async function getBalancete(dataInicio: string, dataFim: string) {
 
   contratos_encerrando.sort((a, b) => a.dias_restantes - b.dias_restantes)
 
+  // Lançamentos agrupados por conta para drill-down
+  const lancamentosPorConta = new Map<string, { descricao: string; valor: number; status: string; dt_vencimento: Date }[]>()
+  for (const l of noPeriodo) {
+    const lista = lancamentosPorConta.get(l.plano_contas_id) ?? []
+    lista.push({
+      descricao: l.descricao ?? '(sem descrição)',
+      valor: toNumber(l.valor),
+      status: l.status,
+      dt_vencimento: l.dt_vencimento,
+    })
+    lancamentosPorConta.set(l.plano_contas_id, lista)
+  }
+
   return {
     receitas,
     despesas,
@@ -2249,6 +2262,7 @@ export async function getBalancete(dataInicio: string, dataFim: string) {
     a_pagar,
     receitas_por_conta: Array.from(receitasPorConta.entries()).map(([plano_contas_id, v]) => ({ plano_contas_id, nome: v.nome, total: v.total })),
     despesas_por_conta: Array.from(despesasPorConta.entries()).map(([plano_contas_id, v]) => ({ plano_contas_id, nome: v.nome, total: v.total })),
+    lancamentos_por_conta: Object.fromEntries(lancamentosPorConta),
     dados_mensais,
     contratos_encerrando,
   }
