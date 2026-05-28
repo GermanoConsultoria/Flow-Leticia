@@ -5,13 +5,17 @@ import {
     toggleConcluida,
     moverTarefaDeColuna,
     concluirTarefaComComentario,
+    concluirETransferirTarefa,
     reordenarColunas,
     atualizarOrdemTarefas,
-    atualizarDatasEtapa
+    atualizarDatasEtapa,
+    atualizarResponsavelColuna
 } from '@/app/actions'
 import CalendarView from './CalendarView'
 import ModalTarefa from './ModalTarefa'
 import ModalConclusao from './ModalConclusao'
+import ModalVoltarTarefa from './ModalVoltarTarefa'
+import ModalTransferirTarefa from './ModalTransferirTarefa'
 
 import { DndProvider, useDrag, useDrop, useDragLayer } from 'react-dnd'
 import { HTML5Backend } from 'react-dnd-html5-backend'
@@ -30,6 +34,7 @@ interface Props {
   agrupamento?: 'PROJETO' | 'COLUNA'
   esconderFiltroProjeto?: boolean
   usuarioLogadoId: string
+  usuarioLogadoRole?: string
   defaultStatusFilter?: string
 }
 
@@ -106,17 +111,18 @@ const KanbanBoardContainer = ({ children }: { children: React.ReactNode }) => {
 }
 
 // --- 3. COMPONENTE PRINCIPAL ---
-export default function MinhasTarefasView({ 
-    tarefasIniciais, 
-    listaProjetos, 
-    usuarios = [], 
+export default function MinhasTarefasView({
+    tarefasIniciais,
+    listaProjetos,
+    usuarios = [],
     colunas = EMPTY_COLUNAS,
-    enableCalendarNavigation = true, 
+    enableCalendarNavigation = true,
     initialCalendarDate,
     calendarViewMode,
-    agrupamento = 'PROJETO', 
+    agrupamento = 'PROJETO',
     esconderFiltroProjeto = false,
     usuarioLogadoId,
+    usuarioLogadoRole,
     defaultStatusFilter = 'TODOS'
 }: Props) {
   const getColunaId = (t: TarefaComRelacoes) => {
@@ -126,6 +132,13 @@ export default function MinhasTarefasView({
   const [isPending, startTransition] = useTransition()
   const [selectedTarefa, setSelectedTarefa] = useState<TarefaComRelacoes | null>(null)
   const [tarefaParaConcluir, setTarefaParaConcluir] = useState<string | null>(null)
+  const [tarefaParaRetornar, setTarefaParaRetornar] = useState<{
+    tarefaId: string; novaColunaId: string; projetoId: string
+  } | null>(null)
+  const [tarefaParaTransferir, setTarefaParaTransferir] = useState<{
+    tarefaId: string; novaColunaId: string; projetoId: string
+    nomeColunaDest: string; nomeResponsavelDest: string | null
+  } | null>(null)
   const [colunasOrdenadas, setColunasOrdenadas] = useState<ColunaBasica[]>(colunas ?? [])
 
   useEffect(() => {
@@ -170,11 +183,29 @@ export default function MinhasTarefasView({
     if (!tarefaParaConcluir) return
     const tarefa = tarefasIniciais.find(t => t.id === tarefaParaConcluir)
     if (!tarefa) return
-    const quemConcluiuId = usuarios[0]?.id || tarefa.usuario_id 
+    const quemConcluiuId = usuarios[0]?.id || tarefa.usuario_id
 
     startTransition(async () => {
         await concluirTarefaComComentario(tarefaParaConcluir, comentario, tarefa.projeto_id, quemConcluiuId ?? '')
-        setTarefaParaConcluir(null) 
+        setTarefaParaConcluir(null)
+    })
+  }
+
+  const confirmarRetorno = (comentario: string) => {
+    if (!tarefaParaRetornar) return
+    const { tarefaId, novaColunaId, projetoId } = tarefaParaRetornar
+    startTransition(async () => {
+        await moverTarefaDeColuna(tarefaId, novaColunaId, projetoId, comentario)
+        setTarefaParaRetornar(null)
+    })
+  }
+
+  const confirmarTransferencia = () => {
+    if (!tarefaParaTransferir) return
+    const { tarefaId, novaColunaId, projetoId } = tarefaParaTransferir
+    startTransition(async () => {
+        await concluirETransferirTarefa(tarefaId, novaColunaId, projetoId)
+        setTarefaParaTransferir(null)
     })
   }
 
@@ -350,7 +381,29 @@ export default function MinhasTarefasView({
                                 tarefas={tarefasFiltradas.filter(t => getColunaId(t) === coluna.id)}
                                 onDrop={(itemId: string) => {
                                     const tarefaMovida = tarefasFiltradas.find(t => t.id === itemId)
-                                    if (tarefaMovida && tarefaMovida.projeto_id) {
+                                    if (!tarefaMovida || !tarefaMovida.projeto_id) return
+
+                                    const colunaOrigem = tarefaMovida.coluna_id
+                                        ? colunasOrdenadas.find(c => c.id === tarefaMovida.coluna_id)
+                                        : null
+                                    const ordemOrigem = colunaOrigem?.ordem ?? null
+                                    const ordemDestino = coluna.ordem ?? null
+
+                                    const ehRetorno = ordemOrigem !== null && ordemDestino !== null && ordemDestino < ordemOrigem
+                                    const ehAvanco = ordemOrigem !== null && ordemDestino !== null && ordemDestino > ordemOrigem
+
+                                    if (ehRetorno) {
+                                        setTarefaParaRetornar({ tarefaId: itemId, novaColunaId: coluna.id, projetoId: tarefaMovida.projeto_id })
+                                    } else if (ehAvanco) {
+                                        setTarefaParaTransferir({
+                                            tarefaId: itemId,
+                                            novaColunaId: coluna.id,
+                                            projetoId: tarefaMovida.projeto_id,
+                                            nomeColunaDest: coluna.nome,
+                                            nomeResponsavelDest: coluna.responsavel?.nome ?? null
+                                        })
+                                    } else {
+                                        // Tarefa sem coluna sendo atribuída a uma etapa pela primeira vez
                                         startTransition(() => moverTarefaDeColuna(itemId, coluna.id, tarefaMovida.projeto_id))
                                     }
                                 }}
@@ -363,6 +416,10 @@ export default function MinhasTarefasView({
                                 dataFimColuna={extrairDataYMD(coluna.data_fim)}
                                 projetoIdColuna={listaProjetos[0]?.id}
                                 equipeIdColuna={listaProjetos[0]?.equipe_id ?? undefined}
+                                responsavelColuna={coluna.responsavel ?? null}
+                                usuarios={usuarios}
+                                canEditResponsavel={['OWNER', 'MANAGER'].includes(usuarioLogadoRole ?? '')}
+                                ordemColuna={coluna.ordem}
                             />
                         ))}
                       </>
@@ -388,6 +445,17 @@ export default function MinhasTarefasView({
         {/* MODAIS */}
         {selectedTarefa && <ModalTarefa tarefa={selectedTarefa} isOpen={!!selectedTarefa} onClose={() => setSelectedTarefa(null)} usuarios={usuarios} projetos={listaProjetos} usuarioLogadoId={usuarioLogadoId}/>}
         {tarefaParaConcluir && <ModalConclusao key={tarefaParaConcluir} tarefaId={tarefaParaConcluir} isOpen={!!tarefaParaConcluir} onClose={() => setTarefaParaConcluir(null)} onConfirm={confirmarConclusao} isSaving={isPending} />}
+        {tarefaParaRetornar && <ModalVoltarTarefa isOpen={!!tarefaParaRetornar} onClose={() => setTarefaParaRetornar(null)} onConfirm={confirmarRetorno} isSaving={isPending} />}
+        {tarefaParaTransferir && (
+          <ModalTransferirTarefa
+            isOpen
+            onClose={() => setTarefaParaTransferir(null)}
+            onConfirm={confirmarTransferencia}
+            isSaving={isPending}
+            nomeColunaDest={tarefaParaTransferir.nomeColunaDest}
+            nomeResponsavelDest={tarefaParaTransferir.nomeResponsavelDest}
+          />
+        )}
       
       </div>
     </DndProvider>
@@ -415,18 +483,31 @@ interface KanbanColumnProps {
     dataFimColuna?: string | null
     projetoIdColuna?: string
     equipeIdColuna?: string
+    responsavelColuna?: UsuarioBasico | null
+    usuarios?: UsuarioBasico[]
+    canEditResponsavel?: boolean
+    ordemColuna?: number
 }
 
 function KanbanColumn({
     id, index, onTrocarColuna,
     titulo, count, tarefas, onDrop, onCheck, onOpen, isPending, isWarning, tipo, dropId,
-    dataInicioColuna, dataFimColuna, projetoIdColuna, equipeIdColuna
+    dataInicioColuna, dataFimColuna, projetoIdColuna, equipeIdColuna,
+    responsavelColuna, usuarios = [], canEditResponsavel = false
 }: KanbanColumnProps) {
     const ref = useRef<HTMLDivElement>(null)
     const [, startTransitionOrder] = useTransition()
     const toInput = (v: string | null | undefined) => extrairDataYMD(v) || ''
     const [localDataInicio, setLocalDataInicio] = useState(toInput(dataInicioColuna))
     const [localDataFim, setLocalDataFim] = useState(toInput(dataFimColuna))
+    const [editandoResponsavel, setEditandoResponsavel] = useState(false)
+    const [salvandoResponsavel, setSalvandoResponsavel] = useState(false)
+
+    // Refs estáveis para callbacks — evita re-registro dos targets DnD quando o pai re-renderiza
+    const onDropRef = useRef(onDrop)
+    onDropRef.current = onDrop
+    const onTrocarColunaRef = useRef(onTrocarColuna)
+    onTrocarColunaRef.current = onTrocarColuna
 
     useEffect(() => {
         setLocalDataInicio(toInput(dataInicioColuna))
@@ -437,6 +518,14 @@ function KanbanColumn({
     const salvarDatasColuna = (inicio: string, fim: string) => {
         if (!equipeIdColuna || !projetoIdColuna || !id) return
         atualizarDatasEtapa(projetoIdColuna, id, inicio || null, fim || null, equipeIdColuna)
+    }
+
+    const handleChangeResponsavel = async (novoResponsavelId: string) => {
+        if (!id || !projetoIdColuna || !equipeIdColuna) return
+        setSalvandoResponsavel(true)
+        await atualizarResponsavelColuna(projetoIdColuna, equipeIdColuna, id, novoResponsavelId || null)
+        setSalvandoResponsavel(false)
+        setEditandoResponsavel(false)
     }
 
     const [localTarefas, setLocalTarefas] = useState<TarefaComRelacoes[]>(tarefas)
@@ -474,36 +563,38 @@ function KanbanColumn({
     const [{ isDraggingColumn }, dragColumn] = useDrag({
         type: ItemTypes.COLUMN,
         item: { index },
-        canDrag: () => tipo === 'COLUNA' && !!onTrocarColuna,
+        canDrag: () => tipo === 'COLUNA' && !!onTrocarColunaRef.current,
         collect: (monitor) => ({ isDraggingColumn: monitor.isDragging() }),
-    }, [index, tipo, onTrocarColuna])
+    }, [index, tipo])
 
     const [{ isOverColumn }, dropColumn] = useDrop({
         accept: ItemTypes.COLUMN,
         drop: (item: { index: number }) => {
-            if (onTrocarColuna && index !== undefined) {
+            const cb = onTrocarColunaRef.current
+            if (cb && index !== undefined) {
                 const dragIndex = item.index
                 const hoverIndex: number = index
                 if (dragIndex === hoverIndex) return
-                onTrocarColuna(dragIndex, hoverIndex)
+                cb(dragIndex, hoverIndex)
                 item.index = hoverIndex
             }
         },
         collect: (monitor) => ({ isOverColumn: monitor.isOver() }),
-    }, [index, onTrocarColuna])
+    }, [index])
 
     dropColumn(ref)
-    
+
+    // onDropRef no closure — não entra nas deps, sem re-registro ao trocar de callback
     const [{ isOverTask }, dropTask] = useDrop(() => ({
         accept: ItemTypes.TASK,
-        drop: (item: { id: string, colunaId: string }) => { 
+        drop: (item: { id: string, colunaId: string }) => {
             if (tipo === 'COLUNA' && item.colunaId !== dropId) {
-                onDrop(item.id) 
+                onDropRef.current(item.id)
             }
         },
         collect: (monitor) => ({ isOverTask: monitor.isOver() }),
         canDrop: () => tipo === 'COLUNA'
-    }), [dropId, onDrop, tipo])
+    }), [dropId, tipo])
 
     const isTarget = isOverColumn && tipo === 'COLUNA'
 
@@ -517,7 +608,7 @@ function KanbanColumn({
             ${isWarning ? 'bg-red-500/10 border-red-500/20' : ''}
             `}
         >
-            <div 
+            <div
                 ref={dragColumn as unknown as React.LegacyRef<HTMLDivElement>}
                 className={`p-3 font-bold text-foreground text-sm border-b border-border rounded-t-xl
                 ${isWarning ? 'text-red-400' : 'bg-surface'}
@@ -530,6 +621,53 @@ function KanbanColumn({
                     </div>
                     <span className="bg-surface-highlight text-text-muted px-2 rounded-full text-xs flex items-center border border-border">{count}</span>
                 </div>
+
+                {/* RESPONSÁVEL DA COLUNA */}
+                {tipo === 'COLUNA' && projetoIdColuna && equipeIdColuna && id && (
+                    <div className="mt-2 cursor-default" onClick={(e) => e.stopPropagation()}>
+                        {editandoResponsavel ? (
+                            <select
+                                autoFocus
+                                defaultValue={responsavelColuna?.id ?? ''}
+                                onChange={(e) => handleChangeResponsavel(e.target.value)}
+                                onBlur={() => setEditandoResponsavel(false)}
+                                disabled={salvandoResponsavel}
+                                className="w-full text-[10px] border border-indigo-400 rounded px-1.5 py-0.5 bg-background text-foreground focus:ring-1 focus:ring-indigo-400 outline-none font-normal"
+                            >
+                                <option value="">Sem responsável</option>
+                                {usuarios.map(u => (
+                                    <option key={u.id} value={u.id}>{u.nome}</option>
+                                ))}
+                            </select>
+                        ) : (
+                            <div className="flex items-center gap-1.5 group/resp">
+                                {responsavelColuna ? (
+                                    <>
+                                        <div
+                                            className="w-5 h-5 rounded-full bg-indigo-500/10 flex items-center justify-center text-[9px] font-bold text-indigo-400 border border-indigo-500/20 flex-shrink-0"
+                                            title={responsavelColuna.nome}
+                                        >
+                                            {responsavelColuna.nome.substring(0, 2).toUpperCase()}
+                                        </div>
+                                        <span className="text-[10px] text-text-muted truncate">{responsavelColuna.nome}</span>
+                                    </>
+                                ) : (
+                                    <span className="text-[10px] text-gray-400 italic">Sem responsável</span>
+                                )}
+                                {canEditResponsavel && (
+                                    <button
+                                        onClick={() => setEditandoResponsavel(true)}
+                                        className="ml-auto text-[9px] text-gray-300 hover:text-indigo-500 opacity-0 group-hover/resp:opacity-100 transition-opacity flex-shrink-0"
+                                        title="Editar responsável"
+                                    >
+                                        ✏️
+                                    </button>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                )}
+
                 {equipeIdColuna && projetoIdColuna && id && (
                     <div className="flex gap-1.5 mt-2 cursor-default" onClick={(e) => e.stopPropagation()}>
                         <div className="flex-1">
@@ -588,14 +726,20 @@ interface DraggableKanbanCardProps {
 function DraggableKanbanCard({ tarefa, index, moveCard, saveOrder, onCheck, onOpen, isPending }: DraggableKanbanCardProps) {
     const ref = useRef<HTMLDivElement>(null)
 
+    // Refs estáveis — mantém o callback mais recente sem re-registrar os targets DnD
+    const saveOrderRef = useRef(saveOrder)
+    saveOrderRef.current = saveOrder
+    const moveCardRef = useRef(moveCard)
+    moveCardRef.current = moveCard
+
     const [{ isDragging }, dragRef] = useDrag(() => ({
         type: ItemTypes.TASK,
         item: { id: tarefa.id, index, colunaId: tarefa.coluna_id },
         collect: (monitor) => ({ isDragging: monitor.isDragging() }),
-        end: () => { if (saveOrder) saveOrder() }
-    }), [tarefa.id, index, tarefa.coluna_id, saveOrder])
+        end: () => saveOrderRef.current()
+    }), [tarefa.id, index, tarefa.coluna_id])
 
-    const [, dropRef] = useDrop({
+    const [, dropRef] = useDrop(() => ({
         accept: ItemTypes.TASK,
         hover(item: { id: string; index: number; colunaId: string | null }, monitor) {
             if (!ref.current) return
@@ -605,21 +749,19 @@ function DraggableKanbanCard({ tarefa, index, moveCard, saveOrder, onCheck, onOp
             if (dragIndex === hoverIndex) return
             if (item.colunaId !== tarefa.coluna_id) return
 
-            const hoverBoundingRect = ref.current?.getBoundingClientRect()
+            const hoverBoundingRect = ref.current.getBoundingClientRect()
             const hoverMiddleY = (hoverBoundingRect.bottom - hoverBoundingRect.top) / 2
             const clientOffset = monitor.getClientOffset()
-            if(!clientOffset) return
+            if (!clientOffset) return
             const hoverClientY = clientOffset.y - hoverBoundingRect.top
 
             if (dragIndex < hoverIndex && hoverClientY < hoverMiddleY) return
             if (dragIndex > hoverIndex && hoverClientY > hoverMiddleY) return
 
-            if (moveCard) {
-                moveCard(dragIndex, hoverIndex)
-                item.index = hoverIndex 
-            }
+            moveCardRef.current(dragIndex, hoverIndex)
+            item.index = hoverIndex
         }
-    })
+    }), [index, tarefa.coluna_id])
 
     dragRef(dropRef(ref))
 

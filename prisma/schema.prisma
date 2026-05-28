@@ -80,6 +80,7 @@ model Usuario {
   workspace            Workspace         @relation(fields: [workspace_id], references: [id], map: "Usuario_workspace_id_fkey")
   notificacoes         Notificacao[]     @relation("NotificacaoDestinatario")
   notificacoes_enviadas Notificacao[]    @relation("NotificacaoRemetente")
+  colunas_responsavel  ProjetoColuna[]   @relation("ProjetoColunaResponsavel")
 
   @@map("usuario")
 }
@@ -158,13 +159,16 @@ model Projeto {
 // ==========================================
 
 model ProjetoColuna {
-  projeto_id  String
-  coluna_id   String
-  ordem       Int
-  data_inicio DateTime?  // Data de início da etapa
-  data_fim    DateTime?  // Data de conclusão da etapa
-  coluna      Coluna  @relation(fields: [coluna_id], references: [id], onDelete: Cascade, map: "ProjetoColuna_coluna_id_fkey")
-  projeto     Projeto @relation(fields: [projeto_id], references: [id], onDelete: Cascade, map: "ProjetoColuna_projeto_id_fkey")
+  projeto_id     String
+  coluna_id      String
+  ordem          Int
+  data_inicio    DateTime?
+  data_fim       DateTime?
+  responsavel_id String?
+
+  responsavel    Usuario? @relation("ProjetoColunaResponsavel", fields: [responsavel_id], references: [id], onDelete: SetNull)
+  coluna         Coluna   @relation(fields: [coluna_id], references: [id], onDelete: Cascade, map: "ProjetoColuna_coluna_id_fkey")
+  projeto        Projeto  @relation(fields: [projeto_id], references: [id], onDelete: Cascade, map: "ProjetoColuna_projeto_id_fkey")
 
   @@id([projeto_id, coluna_id])
   @@map("projeto_coluna")

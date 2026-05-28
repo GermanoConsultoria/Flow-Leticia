@@ -462,41 +462,250 @@ export async function editarComentario(comentarioId: string, novoTexto: string, 
   return true
 }
 
-export async function moverTarefaDeColuna(tarefaId: string, novaColunaId: string, projetoId: string) {
+export async function moverTarefaDeColuna(
+  tarefaId: string,
+  novaColunaId: string,
+  projetoId: string,
+  comentarioRetorno?: string
+) {
   const session = await auth()
-  
-  const tarefaAntiga = await prisma.tarefa.findUnique({ 
-      where: { id: tarefaId },
-      include: { coluna: true }
+
+  const tarefaAntiga = await prisma.tarefa.findUnique({
+    where: { id: tarefaId },
+    include: { coluna: true }
   })
 
   if (!tarefaAntiga) return
 
-  if (tarefaAntiga.coluna_id !== novaColunaId) {
-      
-      await prisma.tarefa.update({
-        where: { id: tarefaId },
-        data: { coluna_id: novaColunaId }
-      })
-
-      if (session?.user?.email) {
-          const quemMoveu = await prisma.usuario.findUnique({ where: { email: session.user.email } })
-          if (quemMoveu) {
-              const novaColunaNome = await prisma.coluna.findUnique({ where: { id: novaColunaId }})
-
-              await prisma.historicoTarefa.create({
-                  data: {
-                      tarefa_id: tarefaId,
-                      usuario_id: quemMoveu.id,
-                      campo: 'COLUNA',
-                      valor_antigo: tarefaAntiga.coluna?.nome || 'N/A',
-                      valor_novo: novaColunaNome?.nome || 'Nova Coluna'
-                  }
-              })
-          }
-      }
+  if (tarefaAntiga.coluna_id === novaColunaId) {
+    return
   }
 
+  // Busca o responsável da coluna de destino e o projeto (para equipeId)
+  const [projetoColunaDestino, projeto] = await Promise.all([
+    prisma.projetoColuna.findUnique({
+      where: { projeto_id_coluna_id: { projeto_id: projetoId, coluna_id: novaColunaId } }
+    }),
+    prisma.projeto.findUnique({ where: { id: projetoId }, select: { equipe_id: true } })
+  ])
+
+  const novoResponsavelId = projetoColunaDestino?.responsavel_id ?? null
+  const responsavelAnteriorId = tarefaAntiga.usuario_id
+  const mudouResponsavel = !!novoResponsavelId && novoResponsavelId !== responsavelAnteriorId
+
+  await prisma.tarefa.update({
+    where: { id: tarefaId },
+    data: {
+      coluna_id: novaColunaId,
+      ...(novoResponsavelId ? { usuario_id: novoResponsavelId } : {})
+    }
+  })
+
+  let quemMoveu: { id: string; nome: string; workspace_id: string } | null = null
+  if (session?.user?.email) {
+    quemMoveu = await prisma.usuario.findUnique({
+      where: { email: session.user.email },
+      select: { id: true, nome: true, workspace_id: true }
+    })
+  }
+
+  const novaColuna = await prisma.coluna.findUnique({ where: { id: novaColunaId } })
+
+  // Histórico de COLUNA
+  if (quemMoveu) {
+    await prisma.historicoTarefa.create({
+      data: {
+        tarefa_id: tarefaId,
+        usuario_id: quemMoveu.id,
+        campo: 'COLUNA',
+        valor_antigo: tarefaAntiga.coluna?.nome || 'N/A',
+        valor_novo: novaColuna?.nome || 'Nova Coluna'
+      }
+    })
+
+    // Histórico de RESPONSAVEL se mudou
+    if (mudouResponsavel) {
+      const [responsavelAntigo, responsavelNovo] = await Promise.all([
+        responsavelAnteriorId
+          ? prisma.usuario.findUnique({ where: { id: responsavelAnteriorId }, select: { nome: true } })
+          : null,
+        prisma.usuario.findUnique({ where: { id: novoResponsavelId! }, select: { nome: true } })
+      ])
+
+      await prisma.historicoTarefa.create({
+        data: {
+          tarefa_id: tarefaId,
+          usuario_id: quemMoveu.id,
+          campo: 'RESPONSAVEL',
+          valor_antigo: responsavelAntigo?.nome ?? 'N/A',
+          valor_novo: responsavelNovo?.nome ?? 'N/A'
+        }
+      })
+
+      // Notificação para o novo responsável (se for diferente de quem moveu)
+      if (novoResponsavelId !== quemMoveu.id) {
+        await prisma.notificacao.create({
+          data: {
+            workspace_id: quemMoveu.workspace_id,
+            destinatario_id: novoResponsavelId!,
+            remetente_id: quemMoveu.id,
+            tarefa_id: tarefaId,
+            mensagem: `${quemMoveu.nome} te atribuiu uma tarefa ao mover para "${novaColuna?.nome}"`
+          }
+        })
+      }
+    }
+
+    // Comentário de retorno (quando a tarefa volta no fluxo)
+    if (comentarioRetorno?.trim()) {
+      await prisma.comentario.create({
+        data: {
+          texto: `↩️ RETORNO: ${comentarioRetorno.trim()}`,
+          tarefa_id: tarefaId,
+          usuario_id: quemMoveu.id
+        }
+      })
+    }
+  }
+
+  const equipeId = projeto?.equipe_id
+  if (equipeId) {
+    revalidatePath(`/equipe/${equipeId}/projeto/${projetoId}`)
+    revalidatePath(`/equipe/${equipeId}/sprint`)
+    revalidatePath(`/equipe/${equipeId}/minhas-tarefas`)
+    revalidatePath(`/equipe/${equipeId}/dashboards`)
+  }
+  revalidatePath(`/projeto/${projetoId}`)
+}
+
+export async function atualizarResponsavelColuna(
+  projetoId: string,
+  equipeId: string,
+  colunaId: string,
+  responsavelId: string | null
+) {
+  const session = await auth()
+  if (!session?.user?.email) return { success: false, error: 'Não autenticado.' }
+
+  const quemEditou = await prisma.usuario.findUnique({
+    where: { email: session.user.email },
+    select: { id: true, role: true }
+  })
+
+  if (!quemEditou || !['OWNER', 'MANAGER'].includes(quemEditou.role)) {
+    return { success: false, error: 'Sem permissão. Apenas OWNER e MANAGER podem definir responsáveis por coluna.' }
+  }
+
+  await prisma.projetoColuna.update({
+    where: { projeto_id_coluna_id: { projeto_id: projetoId, coluna_id: colunaId } },
+    data: { responsavel_id: responsavelId }
+  })
+
+  revalidatePath(`/equipe/${equipeId}/projeto/${projetoId}`)
+  revalidatePath(`/equipe/${equipeId}/relatorio`)
+  return { success: true }
+}
+
+export async function concluirETransferirTarefa(
+  tarefaId: string,
+  novaColunaId: string,
+  projetoId: string
+) {
+  const session = await auth()
+  if (!session?.user?.email) return
+
+  const [quemTransferiu, tarefa] = await Promise.all([
+    prisma.usuario.findUnique({
+      where: { email: session.user.email },
+      select: { id: true, nome: true, workspace_id: true }
+    }),
+    prisma.tarefa.findUnique({
+      where: { id: tarefaId },
+      include: { coluna: true }
+    })
+  ])
+
+  if (!quemTransferiu || !tarefa) return
+
+  const [projetoColunaDestino, projeto] = await Promise.all([
+    prisma.projetoColuna.findUnique({
+      where: { projeto_id_coluna_id: { projeto_id: projetoId, coluna_id: novaColunaId } },
+      include: { coluna: true }
+    }),
+    prisma.projeto.findUnique({ where: { id: projetoId }, select: { equipe_id: true } })
+  ])
+
+  const novoResponsavelId = projetoColunaDestino?.responsavel_id ?? null
+  const nomeNovaColuna = projetoColunaDestino?.coluna?.nome ?? 'Nova etapa'
+
+  let novaTarefaId: string | null = null
+
+  await prisma.$transaction(async (tx) => {
+    // 1. Marcar tarefa original como concluída (permanece na coluna atual)
+    await tx.tarefa.update({
+      where: { id: tarefaId },
+      data: { concluida: true, dt_conclusao: new Date() }
+    })
+
+    // 2. Histórico: CONCLUSAO
+    await tx.historicoTarefa.create({
+      data: {
+        tarefa_id: tarefaId,
+        usuario_id: quemTransferiu.id,
+        campo: 'CONCLUSAO',
+        valor_novo: `Concluída e transferida para "${nomeNovaColuna}"`
+      }
+    })
+
+    // 4. Histórico: COLUNA
+    await tx.historicoTarefa.create({
+      data: {
+        tarefa_id: tarefaId,
+        usuario_id: quemTransferiu.id,
+        campo: 'COLUNA',
+        valor_antigo: tarefa.coluna?.nome ?? 'N/A',
+        valor_novo: nomeNovaColuna
+      }
+    })
+
+    // 5. Nova tarefa na coluna de destino (continuação do trabalho)
+    const nova = await tx.tarefa.create({
+      data: {
+        titulo: tarefa.titulo,
+        descricao: tarefa.descricao,
+        projeto_id: tarefa.projeto_id,
+        coluna_id: novaColunaId,
+        usuario_id: novoResponsavelId ?? tarefa.usuario_id,
+        prioridade_id: tarefa.prioridade_id,
+        dificuldade_id: tarefa.dificuldade_id,
+        dt_vencimento: tarefa.dt_vencimento,
+        formato: tarefa.formato,
+        concluida: false
+      }
+    })
+    novaTarefaId = nova.id
+
+    // 6. Notificação para o responsável da coluna de destino
+    if (novoResponsavelId && novoResponsavelId !== quemTransferiu.id) {
+      await tx.notificacao.create({
+        data: {
+          workspace_id: quemTransferiu.workspace_id,
+          destinatario_id: novoResponsavelId,
+          remetente_id: quemTransferiu.id,
+          tarefa_id: nova.id,
+          mensagem: `${quemTransferiu.nome} concluiu e transferiu a tarefa "${tarefa.titulo}" para você.`
+        }
+      })
+    }
+  })
+
+  const equipeId = projeto?.equipe_id
+  if (equipeId) {
+    revalidatePath(`/equipe/${equipeId}/projeto/${projetoId}`)
+    revalidatePath(`/equipe/${equipeId}/sprint`)
+    revalidatePath(`/equipe/${equipeId}/minhas-tarefas`)
+    revalidatePath(`/equipe/${equipeId}/dashboards`)
+  }
   revalidatePath(`/projeto/${projetoId}`)
 }
 
