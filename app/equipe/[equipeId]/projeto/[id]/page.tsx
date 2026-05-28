@@ -39,7 +39,13 @@ export default async function ProjetoPage({ params }: { params: Promise<{ id: st
   const projeto = await prisma.projeto.findUnique({
     where: { id },
     include: {
-      colunas: { include: { coluna: true }, orderBy: { ordem: 'asc' } },
+      colunas: {
+        include: {
+          coluna: true,
+          responsavel: { select: { id: true, nome: true, imagem: true, cargo: true } }
+        },
+        orderBy: { ordem: 'asc' }
+      },
       equipe: { include: { pacotes: { include: { tarefas: true } } } },
     }
   })
@@ -72,11 +78,19 @@ export default async function ProjetoPage({ params }: { params: Promise<{ id: st
     orderBy: { nome: 'asc' } 
   })
 
-  // 5. Colunas do Kanban (inclui datas da etapa)
+  // 5. Colunas do Kanban (inclui datas da etapa e responsável)
   const colunasDoKanban = projeto.colunas.map(pc => ({
     ...pc.coluna,
     data_inicio: pc.data_inicio ?? null,
     data_fim: pc.data_fim ?? null,
+    ordem: pc.ordem,
+    responsavel_id: pc.responsavel_id ?? null,
+    responsavel: pc.responsavel ? {
+      id: pc.responsavel.id,
+      nome: pc.responsavel.nome,
+      imagem: pc.responsavel.imagem,
+      cargo: pc.responsavel.cargo,
+    } : null,
   }));
 
   return (
@@ -163,13 +177,14 @@ export default async function ProjetoPage({ params }: { params: Promise<{ id: st
         ) : (
           <MinhasTarefasView
             tarefasIniciais={tarefas as unknown as import('@/types').TarefaComRelacoes[]}
-            listaProjetos={[projeto] as unknown as import('@/types').ProjetoComColunas[]} 
+            listaProjetos={[projeto] as unknown as import('@/types').ProjetoComColunas[]}
             usuarios={usuarios}
-            colunas={colunasDoKanban} 
+            colunas={colunasDoKanban}
             agrupamento="COLUNA"
             esconderFiltroProjeto={true}
             enableCalendarNavigation={true}
             usuarioLogadoId={usuarioLogado.id}
+            usuarioLogadoRole={usuarioLogado.role}
             defaultStatusFilter="PENDENTE"
           />
         )}

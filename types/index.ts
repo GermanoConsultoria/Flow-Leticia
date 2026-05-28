@@ -192,6 +192,9 @@ export type ProjetoBasico = Pick<Projeto, 'id' | 'nome' | 'equipe_id'>
 export type ColunaBasica = Pick<Coluna, 'id' | 'nome' | 'cor'> & {
   data_inicio?: Date | string | null
   data_fim?: Date | string | null
+  ordem?: number
+  responsavel_id?: string | null
+  responsavel?: UsuarioBasico | null
 }
 
 /** Comentário com o usuário que o criou */
@@ -221,6 +224,8 @@ export type ProjetoColunaComColuna = {
   projeto_id: string
   coluna_id: string
   ordem: number
+  responsavel_id?: string | null
+  responsavel?: UsuarioBasico | null
   coluna: ColunaBasica
 }
 
