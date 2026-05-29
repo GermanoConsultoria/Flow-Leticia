@@ -1,11 +1,18 @@
--- CreateEnum
-CREATE TYPE "TipoLancamento" AS ENUM ('DESPESA', 'RECEITA');
+-- Cria ENUMs só se não existirem
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'TipoLancamento') THEN
+        CREATE TYPE "TipoLancamento" AS ENUM ('DESPESA', 'RECEITA');
+    END IF;
+END $$;
 
--- CreateEnum
-CREATE TYPE "StatusLancamento" AS ENUM ('PENDENTE', 'PAGO', 'CANCELADO');
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'StatusLancamento') THEN
+        CREATE TYPE "StatusLancamento" AS ENUM ('PENDENTE', 'PAGO', 'CANCELADO');
+    END IF;
+END $$;
 
--- CreateTable
-CREATE TABLE "plano_contas" (
+-- Cria tabelas se não existirem
+CREATE TABLE IF NOT EXISTS "plano_contas" (
     "id" TEXT NOT NULL,
     "workspace_id" TEXT NOT NULL,
     "tipo" "TipoLancamento" NOT NULL,
@@ -13,12 +20,10 @@ CREATE TABLE "plano_contas" (
     "ativo" BOOLEAN NOT NULL DEFAULT true,
     "dt_insert" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "dt_update" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
     CONSTRAINT "plano_contas_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable
-CREATE TABLE "lancamento_financeiro" (
+CREATE TABLE IF NOT EXISTS "lancamento_financeiro" (
     "id" TEXT NOT NULL,
     "workspace_id" TEXT NOT NULL,
     "tipo" "TipoLancamento" NOT NULL,
@@ -36,12 +41,10 @@ CREATE TABLE "lancamento_financeiro" (
     "lancamento_pai_id" TEXT,
     "dt_insert" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "dt_update" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
     CONSTRAINT "lancamento_financeiro_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable
-CREATE TABLE "anexo_financeiro" (
+CREATE TABLE IF NOT EXISTS "anexo_financeiro" (
     "id" TEXT NOT NULL,
     "lancamento_id" TEXT NOT NULL,
     "nome" TEXT NOT NULL,
@@ -49,15 +52,27 @@ CREATE TABLE "anexo_financeiro" (
     "key" TEXT NOT NULL,
     "tamanho" INTEGER NOT NULL,
     "dt_upload" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
     CONSTRAINT "anexo_financeiro_pkey" PRIMARY KEY ("id")
 );
 
--- AddForeignKey
-ALTER TABLE "lancamento_financeiro" ADD CONSTRAINT "lancamento_financeiro_plano_contas_id_fkey" FOREIGN KEY ("plano_contas_id") REFERENCES "plano_contas"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+-- Adiciona FKs só se não existirem
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'lancamento_financeiro_plano_contas_id_fkey') THEN
+        ALTER TABLE "lancamento_financeiro" ADD CONSTRAINT "lancamento_financeiro_plano_contas_id_fkey"
+            FOREIGN KEY ("plano_contas_id") REFERENCES "plano_contas"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+    END IF;
+END $$;
 
--- AddForeignKey
-ALTER TABLE "lancamento_financeiro" ADD CONSTRAINT "lancamento_financeiro_lancamento_pai_id_fkey" FOREIGN KEY ("lancamento_pai_id") REFERENCES "lancamento_financeiro"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'lancamento_financeiro_lancamento_pai_id_fkey') THEN
+        ALTER TABLE "lancamento_financeiro" ADD CONSTRAINT "lancamento_financeiro_lancamento_pai_id_fkey"
+            FOREIGN KEY ("lancamento_pai_id") REFERENCES "lancamento_financeiro"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+    END IF;
+END $$;
 
--- AddForeignKey
-ALTER TABLE "anexo_financeiro" ADD CONSTRAINT "anexo_financeiro_lancamento_id_fkey" FOREIGN KEY ("lancamento_id") REFERENCES "lancamento_financeiro"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'anexo_financeiro_lancamento_id_fkey') THEN
+        ALTER TABLE "anexo_financeiro" ADD CONSTRAINT "anexo_financeiro_lancamento_id_fkey"
+            FOREIGN KEY ("lancamento_id") REFERENCES "lancamento_financeiro"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+    END IF;
+END $$;
