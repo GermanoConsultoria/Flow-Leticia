@@ -20,7 +20,6 @@ export default async function DashboardsPage(props: Props) {
   
   const hoje = new Date()
 
-  // --- 1. LÓGICA DE FILTROS ---
   const urlInicio = searchParams?.inicio
   const urlFim = searchParams?.fim
   const filtroProjetoId = searchParams?.projetoId
@@ -42,7 +41,6 @@ export default async function DashboardsPage(props: Props) {
       dataFim = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0, 23, 59, 59, 999)
   }
 
-  // --- 2. LISTAS PARA SELECT (Filtradas pela Equipe) ---
   const listaProjetos = await prisma.projeto.findMany({
       where: { equipe_id: equipeId, ativo: true },
       orderBy: { nome: 'asc' },
@@ -58,7 +56,6 @@ export default async function DashboardsPage(props: Props) {
       select: { id: true, nome: true }
   })
 
-  // --- 3. TAREFAS (Filtradas pela Equipe) ---
   const whereClause: Prisma.TarefaWhereInput = {
       projeto: { equipe_id: equipeId, ativo: true },
       OR: [
@@ -74,7 +71,6 @@ export default async function DashboardsPage(props: Props) {
     include: { projeto: true, usuario: true, coluna: true }
   })
 
-  // --- 4. HISTÓRICO (Filtrado pela Equipe) ---
   const historicoDeDatas = await prisma.historicoTarefa.findMany({
       where: {
           campo: 'DT_VENCIMENTO',
@@ -95,7 +91,6 @@ export default async function DashboardsPage(props: Props) {
       return dataOriginal >= dataInicio && dataOriginal <= dataFim;
   })
 
-  // --- 5. PROCESSAMENTO DE DADOS (Mantido Intacto) ---
   const agora = new Date()
 
   const resumoGeral = {
@@ -156,6 +151,7 @@ export default async function DashboardsPage(props: Props) {
       </header>
       
       <DashboardUI 
+          equipeId={equipeId}
           dadosProjetos={Array.from(mapaProjetos.values())}
           dadosUsuarios={Array.from(mapaUsuarios.values())}
           dadosEtapas={Array.from(mapaEtapas.values())}

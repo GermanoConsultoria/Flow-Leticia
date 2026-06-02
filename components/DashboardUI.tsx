@@ -12,12 +12,10 @@ import {
   Clock
 } from 'lucide-react'
 
-// Cores para Barras/Linhas (Status)
 const COLOR_CONCLUIDA = '#10b981' 
 const COLOR_PENDENTE = '#6366f1'  
 const COLOR_ATRASADA = '#ef4444'  
 
-// Cores para Pizza (Projetos - Paleta Variada)
 const COLORS_PROJETOS = [
     '#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', 
     '#ec4899', '#06b6d4', '#84cc16', '#14b8a6', '#f43f5e',
@@ -60,6 +58,7 @@ interface ResumoGeral {
 }
 
 interface DashboardUIProps {
+  equipeId: string
   dadosProjetos: DadosProjeto[]
   dadosUsuarios: DadosUsuario[]
   dadosEtapas: DadosEtapa[]
@@ -83,17 +82,15 @@ interface GraficoUniversalProps {
 }
 
 export default function DashboardUI({ 
-    dadosProjetos, dadosUsuarios, dadosEtapas, dadosHistorico, resumoGeral,
+    equipeId, dadosProjetos, dadosUsuarios, dadosEtapas, dadosHistorico, resumoGeral,
     listaProjetos, listaUsuarios 
 }: DashboardUIProps) {
   
   const [abaAtiva, setAbaAtiva] = useState<'TAREFAS' | 'PROJETOS' | 'SPRINT'>('TAREFAS')
   
-  // Controle Tarefas
   const [relatorioTarefas, setRelatorioTarefas] = useState('PRODUTIVIDADE')
   const [tipoGraficoTarefas, setTipoGraficoTarefas] = useState<'BAR' | 'LINE' | 'PIE'>('BAR')
 
-  // Controle Projetos
   const [relatorioProjetos, setRelatorioProjetos] = useState('STATUS_GERAL')
   const [tipoGraficoProjetos, setTipoGraficoProjetos] = useState<'BAR' | 'LINE' | 'PIE'>('BAR')
 
@@ -131,7 +128,7 @@ export default function DashboardUI({
       if (filtros.fim) params.set('fim', filtros.fim)
       if (filtros.projetoId) params.set('projetoId', filtros.projetoId)
       if (filtros.usuarioId) params.set('usuarioId', filtros.usuarioId)
-      router.push(`/dashboards?${params.toString()}`)
+      router.push(`/equipe/${equipeId}/dashboards?${params.toString()}`)
       router.refresh()
   }
 
@@ -238,7 +235,7 @@ export default function DashboardUI({
                             data={dadosProjetos as unknown as Record<string, unknown>[]}
                             xKey="nome"
                             bars={tipoGraficoProjetos === 'PIE'
-                                ? [{ key: 'total', name: 'Total de Tarefas', color: '#888' }] // Pizza usa total
+                                ? [{ key: 'total', name: 'Total de Tarefas', color: '#888' }]
                                 : [
                                     { key: 'concluidas', name: 'Concluídas', color: COLOR_CONCLUIDA },
                                     { key: 'pendentes', name: 'Abertas', color: COLOR_PENDENTE },
@@ -270,7 +267,6 @@ export default function DashboardUI({
   )
 }
 
-// --- GRÁFICO UNIVERSAL ---
 function GraficoUniversal({ type, data, xKey, bars }: GraficoUniversalProps) {
 
     const dadosLimpos = data?.filter((item) => {
@@ -342,7 +338,7 @@ function GraficoUniversal({ type, data, xKey, bars }: GraficoUniversalProps) {
                         paddingAngle={5}
                         dataKey={metricaPrincipal.key} 
                         nameKey={xKey === 'name' ? 'name' : xKey}
-                        label={false} // Clean (sem texto na pizza)
+                        label={false}
                     >
                         {dadosLimpos.map((_entry, index: number) => (
                             <Cell key={`cell-${index}`} fill={COLORS_PROJETOS[index % COLORS_PROJETOS.length]} />
