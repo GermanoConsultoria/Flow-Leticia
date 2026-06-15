@@ -413,3 +413,24 @@ enum CampoAlterado {
   RESPONSAVEL
   ANEXO_REMOVIDO
 }
+
+// ==========================================
+// MÓDULO CLIENTES
+// ==========================================
+
+model Cliente {
+  id                String    @id @default(uuid())
+  workspace_id      String
+  nome              String
+  plano_contratado  String?
+  valor_mensalidade Decimal?  @db.Decimal(15, 2)
+  vencimento_1      DateTime?
+  vencimento_2      DateTime?
+  data_entrada      DateTime?
+  data_prevista     DateTime?
+  ativo             Boolean   @default(true)
+  dt_insert         DateTime  @default(now())
+  dt_update         DateTime  @default(now()) @updatedAt
+
+  @@map("cliente")
+}
