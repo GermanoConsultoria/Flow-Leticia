@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useTransition } from 'react'
 import { Bell } from 'lucide-react'
 import Link from 'next/link'
-import { getNotificacoes, marcarComoLida, marcarComoNaoLida, marcarTodasComoLidas } from '@/app/actions'
+import { getNotificacoes, getContadorNotificacoes, marcarComoLida, marcarComoNaoLida, marcarTodasComoLidas } from '@/app/actions'
 import ModalTarefa from './ModalTarefa'
 import type { NotificacaoComRelacoes, TarefaComRelacoes, UsuarioBasico, ProjetoComColunas } from '@/types'
 
@@ -17,6 +17,8 @@ export default function SinoNotificacoes({ usuarioId, usuarios, projetos }: Prop
   const [aberto, setAberto] = useState(false)
   const [naoLidas, setNaoLidas] = useState<NotificacaoComRelacoes[]>([])
   const [lidas, setLidas] = useState<NotificacaoComRelacoes[]>([])
+  const [contador, setContador] = useState(0)
+  const [carregado, setCarregado] = useState(false)
   const [tarefaAberta, setTarefaAberta] = useState<TarefaComRelacoes | null>(null)
   const [, startTransition] = useTransition()
   const ref = useRef<HTMLDivElement>(null)
@@ -25,11 +27,19 @@ export default function SinoNotificacoes({ usuarioId, usuarios, projetos }: Prop
     const dados = await getNotificacoes()
     setNaoLidas(dados.naoLidas as NotificacaoComRelacoes[])
     setLidas(dados.lidas as NotificacaoComRelacoes[])
+    setContador(dados.naoLidas.length)
+    setCarregado(true)
+  }
+
+  async function atualizarContador() {
+    if (document.visibilityState !== 'visible') return
+    const total = await getContadorNotificacoes()
+    setContador(total)
   }
 
   useEffect(() => {
-    carregar()
-    const interval = setInterval(carregar, 30000)
+    atualizarContador()
+    const interval = setInterval(atualizarContador, 120000)
     return () => clearInterval(interval)
   }, [])
 
@@ -89,9 +99,9 @@ export default function SinoNotificacoes({ usuarioId, usuarios, projetos }: Prop
           className="relative p-2 rounded-lg hover:bg-surface-highlight/50 text-gray-400 hover:text-foreground transition-colors"
         >
           <Bell size={18} />
-          {naoLidas.length > 0 && (
+          {contador > 0 && (
             <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 bg-red-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center px-1">
-              {naoLidas.length > 99 ? '99+' : naoLidas.length}
+              {contador > 99 ? '99+' : contador}
             </span>
           )}
         </button>

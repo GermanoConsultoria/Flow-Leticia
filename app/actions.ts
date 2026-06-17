@@ -2551,3 +2551,11 @@ export async function marcarTodasComoLidas() {
   })
   revalidatePath('/notificacoes')
 }
+
+export async function getContadorNotificacoes(): Promise<number> {
+  const session = await auth()
+  if (!session?.user?.email) return 0
+  const usuario = await prisma.usuario.findUnique({ where: { email: session.user.email }, select: { id: true } })
+  if (!usuario) return 0
+  return prisma.notificacao.count({ where: { destinatario_id: usuario.id, lida: false } })
+}
