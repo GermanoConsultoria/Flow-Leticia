@@ -20,7 +20,7 @@ const FUNIL_MAP: Record<string, string> = { topo: 'TOPO', meio: 'MEIO', fundo: '
 const TOOLS = [
   {
     name: 'listar_projetos',
-    description: 'Lista todos os projetos ativos do workspace do Flow V3.',
+    description: 'Lista todos os projetos ativos do workspace do Flow — Leticia Frazon.',
     inputSchema: { type: 'object', properties: {}, required: [] },
   },
   {
@@ -76,7 +76,7 @@ export async function POST(req: NextRequest) {
       result: {
         protocolVersion: '2025-03-26',
         capabilities: { tools: {} },
-        serverInfo: { name: 'Flow V3', version: '1.0.0' },
+        serverInfo: { name: 'Flow — Leticia Frazon', version: '1.0.0' },
       },
     })
   }

@@ -80,7 +80,7 @@ export default function LoginPage() {
           </div>
         </form>
 
-        {/* --- LOGO INFERIOR (FLOW + V3) --- */}
+        {/* --- LOGO INFERIOR (FLOW + LETICIA FRAZON) --- */}
         <div className="pb-6 pt-2 flex justify-center items-center shrink-0">
             <div className="relative w-24 h-10 opacity-90">
                 <Image
@@ -93,8 +93,8 @@ export default function LoginPage() {
             <div className="w-px h-8 bg-white/20 mx-3" />
             <div className="relative w-24 h-10 opacity-90">
                 <Image
-                    src="/LOGO-V3.png"
-                    alt="V3"
+                    src="/LOGO-LETICIA-FRAZON.png"
+                    alt="Leticia Frazon"
                     fill
                     className="object-contain"
                 />

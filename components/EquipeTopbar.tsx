@@ -58,7 +58,7 @@ export default function EquipeTopbar({ equipeAtual, minhasEquipes, botaoMenu, us
             </div>
             <div className="w-px h-7 bg-white/15" />
             <div className="relative w-20 h-9">
-              <Image src="/LOGO-V3.png" alt="V3" fill className="object-contain" priority />
+              <Image src="/LOGO-LETICIA-FRAZON.png" alt="Leticia Frazon" fill className="object-contain" priority />
             </div>
           </div>
         </div>

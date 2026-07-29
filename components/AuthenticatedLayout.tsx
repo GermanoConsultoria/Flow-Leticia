@@ -141,7 +141,7 @@ export default function AuthenticatedLayout({ children, usuario, equipeAtual, mi
             </div>
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden z-20">
               <div className="relative w-[2800px] h-[1400px] opacity-[0.01]">
-                <Image src="/LOGO-V3.png" alt="" fill className="object-contain" />
+                <Image src="/LOGO-LETICIA-FRAZON.png" alt="" fill className="object-contain" />
               </div>
             </div>
          </main>
