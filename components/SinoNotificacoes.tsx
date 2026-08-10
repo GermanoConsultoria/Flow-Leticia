@@ -1,9 +1,9 @@
 'use client'
 
 import { useState, useEffect, useRef, useTransition } from 'react'
-import { Bell } from 'lucide-react'
+import { Bell, Loader2 } from 'lucide-react'
 import Link from 'next/link'
-import { getNotificacoes, getContadorNotificacoes, marcarComoLida, marcarComoNaoLida, marcarTodasComoLidas } from '@/app/actions'
+import { getNotificacoes, getContadorNotificacoes, marcarComoLida, marcarComoNaoLida, marcarTodasComoLidas, getTarefaCompleta } from '@/app/actions'
 import ModalTarefa from './ModalTarefa'
 import type { NotificacaoComRelacoes, TarefaComRelacoes, UsuarioBasico, ProjetoComColunas } from '@/types'
 
@@ -20,6 +20,7 @@ export default function SinoNotificacoes({ usuarioId, usuarios, projetos }: Prop
   const [contador, setContador] = useState(0)
   const [carregado, setCarregado] = useState(false)
   const [tarefaAberta, setTarefaAberta] = useState<TarefaComRelacoes | null>(null)
+  const [buscandoTarefa, setBuscandoTarefa] = useState(false)
   const [, startTransition] = useTransition()
   const ref = useRef<HTMLDivElement>(null)
 
@@ -51,16 +52,20 @@ export default function SinoNotificacoes({ usuarioId, usuarios, projetos }: Prop
     return () => document.removeEventListener('mousedown', fechar)
   }, [])
 
-  function handleAbrir(n: NotificacaoComRelacoes) {
+  async function handleAbrir(n: NotificacaoComRelacoes) {
     if (!n.lida) {
       setNaoLidas(prev => prev.filter(x => x.id !== n.id))
       setLidas(prev => [{ ...n, lida: true }, ...prev])
       startTransition(async () => { await marcarComoLida(n.id) })
     }
-    // Abre modal da tarefa — precisamos buscar a tarefa completa
-    const tarefaMatch = projetos.flatMap(p => (p as ProjetoComColunas & { tarefas?: TarefaComRelacoes[] }).tarefas ?? []).find(t => t.id === n.tarefa_id)
-    if (tarefaMatch) setTarefaAberta(tarefaMatch)
     setAberto(false)
+    // Busca a tarefa sob demanda (evita carregar TODOS os projetos/tarefas no layout)
+    if (n.tarefa_id) {
+      setBuscandoTarefa(true)
+      const tarefa = await getTarefaCompleta(n.tarefa_id)
+      if (tarefa) setTarefaAberta(tarefa as unknown as TarefaComRelacoes)
+      setBuscandoTarefa(false)
+    }
   }
 
   function handleMarcarNaoLida(e: React.MouseEvent, n: NotificacaoComRelacoes) {
@@ -155,6 +160,15 @@ export default function SinoNotificacoes({ usuarioId, usuarios, projetos }: Prop
           </div>
         )}
       </div>
+
+      {/* Loading ao buscar tarefa */}
+      {buscandoTarefa && (
+        <div className="fixed inset-0 z-[9998] flex items-center justify-center bg-black/30">
+          <div className="bg-surface rounded-xl p-4 shadow-xl border border-border">
+            <Loader2 className="animate-spin text-indigo-400" size={28} />
+          </div>
+        </div>
+      )}
 
       {/* Modal da tarefa ao clicar na notificação */}
       {tarefaAberta && (

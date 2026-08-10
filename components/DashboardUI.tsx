@@ -31,10 +31,12 @@ interface DadosProjeto {
 }
 
 interface DadosUsuario {
+  id?: string | null
   nome: string
   concluidas: number
   pendentes: number
   atrasadas: number
+  total?: number
 }
 
 interface DadosEtapa {
@@ -164,7 +166,7 @@ export default function DashboardUI({
       </div>
 
       {/* KPI CARDS */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
           <CardKPI titulo="Total Tarefas" valor={resumoGeral.total} icon={<LayoutDashboard size={20}/>} cor="indigo" />
           <CardKPI titulo="Concluídas" valor={resumoGeral.concluidas} sub={`${resumoGeral.taxaConclusao}%`} icon={<Users size={20}/>} cor="emerald" />
           <CardKPI titulo="Atrasadas" valor={resumoGeral.atrasadas} sub={`${resumoGeral.taxaAtraso}%`} icon={<AlertTriangle size={20}/>} cor="red" />
@@ -172,9 +174,63 @@ export default function DashboardUI({
           <CardKPI titulo="Alterações" valor={dadosHistorico.reduce((acc, curr) => acc + curr.qtd, 0)} icon={<History size={20}/>} cor="amber" />
       </div>
 
+      {/* RESUMO POR USUÁRIO */}
+      {dadosUsuarios.length > 0 && (
+        <div className="space-y-3">
+          <h2 className="text-sm font-bold text-text-muted uppercase tracking-wider">Resumo por Usuário</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+            {dadosUsuarios.map(u => {
+              const total = u.total ?? (u.concluidas + u.atrasadas + (u.pendentes ?? 0))
+              const taxa = total > 0 ? Math.round((u.concluidas / total) * 100) : 0
+              const isAtivo = filtros.usuarioId === u.id
+              return (
+                <button
+                  key={u.id ?? u.nome}
+                  onClick={() => {
+                    if (!u.id) return
+                    const params = new URLSearchParams()
+                    if (filtros.inicio) params.set('inicio', filtros.inicio)
+                    if (filtros.fim) params.set('fim', filtros.fim)
+                    if (filtros.projetoId) params.set('projetoId', filtros.projetoId)
+                    if (isAtivo) {
+                      params.delete('usuarioId')
+                    } else {
+                      params.set('usuarioId', u.id)
+                    }
+                    router.push(`/equipe/${equipeId}/dashboards?${params.toString()}`)
+                    router.refresh()
+                  }}
+                  className={`text-left p-4 rounded-xl border transition-all ${isAtivo ? 'border-indigo-500 bg-indigo-500/10 shadow-sm' : 'border-border bg-surface hover:border-indigo-400/50 hover:bg-surface-highlight/30'}`}
+                >
+                  <div className="flex items-center gap-2 mb-3">
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${isAtivo ? 'bg-indigo-600 text-white' : 'bg-indigo-500/20 text-indigo-400'}`}>
+                      {u.nome.substring(0, 2).toUpperCase()}
+                    </div>
+                    <span className="text-sm font-bold text-foreground truncate leading-tight" title={u.nome}>{u.nome}</span>
+                  </div>
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-[11px]">
+                      <span className="text-text-muted">{u.concluidas} concluídas</span>
+                      <span className="font-bold text-emerald-500">{taxa}%</span>
+                    </div>
+                    <div className="w-full bg-surface-highlight rounded-full h-1.5">
+                      <div className="bg-emerald-500 h-1.5 rounded-full transition-all" style={{ width: `${taxa}%` }} />
+                    </div>
+                    {u.atrasadas > 0 && (
+                      <p className="text-[11px] text-red-500 font-medium">{u.atrasadas} atrasada{u.atrasadas > 1 ? 's' : ''}</p>
+                    )}
+                    <p className="text-[10px] text-text-muted">{total} no período</p>
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
       {/* ABAS */}
-      <div className="border-b border-gray-200 mt-6">
-        <nav className="-mb-px flex space-x-8">
+      <div className="border-b border-gray-200 mt-6 overflow-x-auto">
+        <nav className="-mb-px flex space-x-8 whitespace-nowrap">
           <TabButton active={abaAtiva === 'TAREFAS'} onClick={() => setAbaAtiva('TAREFAS')} label="Tarefas & Equipe" />
           <TabButton active={abaAtiva === 'PROJETOS'} onClick={() => setAbaAtiva('PROJETOS')} label="Projetos & Etapas" />
           <TabButton active={abaAtiva === 'SPRINT'} onClick={() => setAbaAtiva('SPRINT')} label="Sprint" />

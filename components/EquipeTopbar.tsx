@@ -3,11 +3,12 @@
 import { useState, useRef, useEffect } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import Image from 'next/image'
-import { ChevronDown, Search, Globe, Key, LogOut } from 'lucide-react'
+import { ChevronDown, Search, Globe, Key, LogOut, Sun, Moon } from 'lucide-react'
 import { signOut } from 'next-auth/react'
 import type { EquipeBasica, UsuarioBasico, ProjetoComColunas } from '@/types'
 import ModalMinhaSenha from './ModalMinhaSenha'
 import SinoNotificacoes from './SinoNotificacoes'
+import { useTheme } from './ThemeProvider'
 
 interface Props {
   equipeAtual: EquipeBasica | null
@@ -43,6 +44,7 @@ export default function EquipeTopbar({ equipeAtual, minhasEquipes, botaoMenu, us
     return () => document.removeEventListener("mousedown", handleClickOutside)
   }, [])
 
+  const { theme, toggle } = useTheme()
   const iniciais = usuarioNome ? usuarioNome.substring(0, 2).toUpperCase() : '?'
 
   return (
@@ -52,13 +54,27 @@ export default function EquipeTopbar({ equipeAtual, minhasEquipes, botaoMenu, us
         {/* 1. Logo e Hambúrguer */}
         <div className="flex items-center gap-3 w-[240px]">
           {botaoMenu}
-          <div className="hidden sm:flex items-center">
+          <div className="hidden sm:flex items-center gap-2">
             <div className="relative w-24 h-9">
-              <Image src="/flow-sem-fundo.png" alt="Flow" fill className="object-contain object-left" priority />
+              <Image
+                src="/flow-sem-fundo.png"
+                alt="Flow"
+                fill
+                className="object-contain object-left"
+                style={theme === 'light' ? { filter: 'drop-shadow(0 0 3px rgba(0,0,0,0.55))' } : undefined}
+                priority
+              />
             </div>
-            <div className="w-px h-7 bg-white/15" />
+            <div className={`w-px h-7 ${theme === 'light' ? 'bg-black/20' : 'bg-white/15'}`} />
             <div className="relative w-20 h-9">
-              <Image src="/LOGO-LETICIA-FRAZON.png" alt="Leticia Frazon" fill className="object-contain" priority />
+              <Image
+                src="/LOGO-LETICIA-FRAZON.png"
+                alt="Leticia Frazon"
+                fill
+                className="object-contain"
+                style={theme === 'light' ? { filter: 'drop-shadow(0 0 2px rgba(0,0,0,0.35))' } : undefined}
+                priority
+              />
             </div>
           </div>
         </div>
@@ -124,6 +140,13 @@ export default function EquipeTopbar({ equipeAtual, minhasEquipes, botaoMenu, us
 
         {/* 4. Menu do Usuário + Sino */}
         <div className="ml-auto flex items-center gap-1 relative" ref={menuUsuarioRef}>
+          <button
+            onClick={toggle}
+            title={theme === 'dark' ? 'Modo Claro' : 'Modo Escuro'}
+            className="p-2 rounded-lg text-text-muted hover:text-foreground hover:bg-surface-highlight/50 transition-colors"
+          >
+            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
           <button
             onClick={() => setMenuUsuarioOpen(!menuUsuarioOpen)}
             className="flex items-center gap-2 hover:bg-surface-highlight/50 px-2 py-1.5 rounded-lg transition-colors"

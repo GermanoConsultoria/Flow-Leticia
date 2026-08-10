@@ -226,91 +226,103 @@ interface AtualizarTarefaDTO {
 }
 
 export async function atualizarTarefa(
-  tarefaId: string, 
+  tarefaId: string,
   data: AtualizarTarefaDTO,
   projetoId: string
-) {
+): Promise<ActionResult<undefined>> {
   const session = await auth()
-  if (!session?.user?.email) return
+  if (!session?.user?.email) return { success: false, error: 'Não autenticado.' }
 
   const quemAlterou = await prisma.usuario.findUnique({ where: { email: session.user.email } })
-  if (!quemAlterou) return
+  if (!quemAlterou) return { success: false, error: 'Usuário não encontrado.' }
 
   const tarefaAntiga = await prisma.tarefa.findUnique({
       where: { id: tarefaId },
       include: { prioridade: true, dificuldade: true, usuario: true, coluna: true }
   })
-  if (!tarefaAntiga) return
+  if (!tarefaAntiga) return { success: false, error: 'Tarefa não encontrada.' }
 
-  await prisma.tarefa.update({
-    where: { id: tarefaId },
-    data: {
-      titulo: data.titulo,
-      descricao: data.descricao,
-      prioridade_id: data.prioridade_id,
-      dificuldade_id: data.dificuldade_id,
-      usuario_id: data.usuario_id || null, 
-      dt_vencimento: data.dt_vencimento,
-      coluna_id: data.coluna_id,
-      recorrencia: data.recorrencia,
-      dias_recorrencia: data.dias_recorrencia ?? null,
-      dia_mes_recorrencia: data.dia_mes_recorrencia ?? null,
-      formato: data.formato ?? null,
-      selecionar: data.selecionar ?? null,
+  try {
+    await prisma.tarefa.update({
+      where: { id: tarefaId },
+      data: {
+        titulo: data.titulo,
+        descricao: data.descricao,
+        prioridade_id: data.prioridade_id,
+        dificuldade_id: data.dificuldade_id,
+        usuario_id: data.usuario_id || null,
+        dt_vencimento: data.dt_vencimento,
+        coluna_id: data.coluna_id,
+        recorrencia: data.recorrencia,
+        dias_recorrencia: data.dias_recorrencia ?? null,
+        dia_mes_recorrencia: data.dia_mes_recorrencia ?? null,
+        formato: data.formato ?? null,
+        selecionar: data.selecionar ?? null,
+      }
+    })
+
+    const logsParaCriar = []
+
+    if (tarefaAntiga.titulo !== data.titulo) {
+        logsParaCriar.push({ campo: CampoAlterado.TITULO, antigo: tarefaAntiga.titulo, novo: data.titulo })
     }
-  })
+    if ((tarefaAntiga.descricao || '') !== (data.descricao || '')) {
+        logsParaCriar.push({ campo: CampoAlterado.DESCRICAO, antigo: null, novo: 'Alterada' })
+    }
+    const dataAntigaISO = tarefaAntiga.dt_vencimento?.toISOString()
+    const dataNovaISO = data.dt_vencimento?.toISOString()
+    if (dataAntigaISO !== dataNovaISO) {
+        logsParaCriar.push({
+            campo: CampoAlterado.DT_VENCIMENTO,
+            antigo: tarefaAntiga.dt_vencimento ? tarefaAntiga.dt_vencimento.toLocaleDateString('pt-BR') : 'Sem data',
+            novo: data.dt_vencimento ? data.dt_vencimento.toLocaleDateString('pt-BR') : 'Sem data'
+        })
+    }
+    if (tarefaAntiga.prioridade_id !== data.prioridade_id) {
+        logsParaCriar.push({ campo: CampoAlterado.PRIORIDADE, antigo: tarefaAntiga.prioridade.nome, novo: data.prioridade_id.toString() })
+    }
+    if (tarefaAntiga.usuario_id !== data.usuario_id) {
+        logsParaCriar.push({
+            campo: CampoAlterado.RESPONSAVEL,
+            antigo: tarefaAntiga.usuario?.nome || 'Sem dono',
+            novo: data.usuario_id ? 'Novo Responsável' : 'Sem dono'
+        })
+    }
+    if (tarefaAntiga.coluna_id !== data.coluna_id) {
+       logsParaCriar.push({
+           campo: CampoAlterado.COLUNA,
+           antigo: tarefaAntiga.coluna?.nome || 'N/A',
+           novo: 'Nova Etapa'
+       })
+    }
 
-  const logsParaCriar = []
+    if (logsParaCriar.length > 0) {
+        await prisma.historicoTarefa.createMany({
+            data: logsParaCriar.map(log => ({
+                tarefa_id: tarefaId,
+                usuario_id: quemAlterou.id,
+                campo: log.campo,
+                valor_antigo: log.antigo,
+                valor_novo: log.novo,
+                dt_evento: new Date()
+            }))
+        })
+    }
 
-  if (tarefaAntiga.titulo !== data.titulo) {
-      logsParaCriar.push({ campo: CampoAlterado.TITULO, antigo: tarefaAntiga.titulo, novo: data.titulo })
+    const projeto = await prisma.projeto.findUnique({ where: { id: projetoId }, select: { equipe_id: true } })
+    const equipeId = projeto?.equipe_id
+    if (equipeId) {
+      revalidatePath(`/equipe/${equipeId}/projeto/${projetoId}`)
+      revalidatePath(`/equipe/${equipeId}/minhas-tarefas`)
+      revalidatePath(`/equipe/${equipeId}/dashboards`)
+      revalidatePath(`/equipe/${equipeId}/sprint`)
+    }
+    revalidatePath('/')
+    return { success: true, data: undefined }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Erro ao salvar tarefa.'
+    return { success: false, error: msg }
   }
-  if ((tarefaAntiga.descricao || '') !== (data.descricao || '')) {
-      logsParaCriar.push({ campo: CampoAlterado.DESCRICAO, antigo: null, novo: 'Alterada' })
-  }
-  const dataAntigaISO = tarefaAntiga.dt_vencimento?.toISOString()
-  const dataNovaISO = data.dt_vencimento?.toISOString()
-  if (dataAntigaISO !== dataNovaISO) {
-      logsParaCriar.push({ 
-          campo: CampoAlterado.DT_VENCIMENTO, 
-          antigo: tarefaAntiga.dt_vencimento ? tarefaAntiga.dt_vencimento.toLocaleDateString('pt-BR') : 'Sem data', 
-          novo: data.dt_vencimento ? data.dt_vencimento.toLocaleDateString('pt-BR') : 'Sem data' 
-      })
-  }
-  if (tarefaAntiga.prioridade_id !== data.prioridade_id) {
-      logsParaCriar.push({ campo: CampoAlterado.PRIORIDADE, antigo: tarefaAntiga.prioridade.nome, novo: data.prioridade_id.toString() })
-  }
-  if (tarefaAntiga.usuario_id !== data.usuario_id) {
-      logsParaCriar.push({ 
-          campo: CampoAlterado.RESPONSAVEL, 
-          antigo: tarefaAntiga.usuario?.nome || 'Sem dono', 
-          novo: data.usuario_id ? 'Novo Responsável' : 'Sem dono' 
-      })
-  }
-  if (tarefaAntiga.coluna_id !== data.coluna_id) {
-     logsParaCriar.push({ 
-         campo: CampoAlterado.COLUNA, 
-         antigo: tarefaAntiga.coluna?.nome || 'N/A', 
-         novo: 'Nova Etapa' 
-     })
-  }
-
-  if (logsParaCriar.length > 0) {
-      await prisma.historicoTarefa.createMany({
-          data: logsParaCriar.map(log => ({
-              tarefa_id: tarefaId,
-              usuario_id: quemAlterou.id,
-              campo: log.campo,
-              valor_antigo: log.antigo,
-              valor_novo: log.novo,
-              dt_evento: new Date()
-          }))
-      })
-  }
-
-  revalidatePath(`/projeto/${projetoId}`)
-  revalidatePath('/minhas-tarefas')
-  revalidatePath('/')
 }
 
 export async function concluirTarefaComComentario(tarefaId: string, comentario: string, projetoId: string, usuarioId: string) {
@@ -2536,6 +2548,35 @@ export async function marcarComoNaoLida(notificacaoId: string) {
     data: { lida: false },
   })
   revalidatePath('/notificacoes')
+}
+
+export async function getTarefaCompleta(tarefaId: string) {
+  const session = await auth()
+  if (!session?.user?.email) return null
+
+  const tarefa = await prisma.tarefa.findUnique({
+    where: { id: tarefaId },
+    include: {
+      usuario: true,
+      coluna: true,
+      prioridade: true,
+      dificuldade: true,
+      anexos: true,
+      comentarios: { include: { usuario: true }, orderBy: { dt_insert: 'desc' } },
+      projeto: true,
+    }
+  })
+  return tarefa
+}
+
+export async function getProjetosLevesParaModal(workspaceId: string) {
+  return prisma.projeto.findMany({
+    where: { workspace_id: workspaceId, ativo: true },
+    select: {
+      id: true, nome: true,
+      colunas: { include: { coluna: true }, orderBy: { ordem: 'asc' } }
+    }
+  })
 }
 
 export async function marcarTodasComoLidas() {

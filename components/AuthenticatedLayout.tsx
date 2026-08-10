@@ -52,9 +52,24 @@ export default function AuthenticatedLayout({ children, usuario, equipeAtual, mi
         }
       />
 
-      <div className="flex flex-1 overflow-hidden">
+      <div className="relative flex flex-1 overflow-hidden">
+         {/* BACKDROP MOBILE */}
+         {isSidebarOpen && (
+           <div
+             className="fixed inset-0 bg-black/50 z-10 md:hidden"
+             onClick={() => setIsSidebarOpen(false)}
+           />
+         )}
+
          {/* SIDEBAR */}
-         <aside className={`${isSidebarOpen ? 'w-64' : 'w-[72px]'} bg-surface border-r border-border flex flex-col flex-shrink-0 transition-all duration-300 z-20`}>
+         <aside className={`
+           fixed md:relative inset-y-0 left-0 h-full md:h-auto z-20
+           bg-surface border-r border-border flex flex-col flex-shrink-0 transition-all duration-300
+           ${isSidebarOpen
+             ? 'w-64 translate-x-0'
+             : 'w-64 -translate-x-full md:translate-x-0 md:w-[72px]'
+           }
+         `}>
             
             <div className="flex-1 flex flex-col overflow-hidden pt-4">
                 {/* LINKS DE NAVEGAÇÃO */}

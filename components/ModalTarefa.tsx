@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition, useEffect, ClipboardEvent } from 'react'
+import { toast } from 'sonner'
 import { atualizarTarefa, excluirTarefa, adicionarComentario, excluirAnexo, concluirTarefaComComentario } from '@/app/actions'
 import { extrairHoraBRT } from '@/lib/date'
 import BotaoAnexo from '@/components/BotaoAnexo'
@@ -277,7 +278,7 @@ export default function ModalTarefa({ tarefa, isOpen, onClose, usuarios, projeto
                 }
             }
 
-            await atualizarTarefa(tarefa.id, {
+            const resultado = await atualizarTarefa(tarefa.id, {
                 titulo,
                 descricao,
                 dt_vencimento: dataIso,
@@ -293,6 +294,11 @@ export default function ModalTarefa({ tarefa, isOpen, onClose, usuarios, projeto
                 formato: formato || null,
                 selecionar: selecionar || null,
             }, tarefa.projeto_id)
+
+            if (resultado && !resultado.success) {
+                toast.error(resultado.error || 'Erro ao salvar tarefa.')
+                return
+            }
 
             setModoEdicao(false)
             onClose()

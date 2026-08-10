@@ -27,15 +27,22 @@ export default async function EquipeLayout({
   if (!equipeAtual) redirect('/')
 
   const [projetosIniciais, usuariosDoWorkspace, projetosParaSino] = await Promise.all([
-    prisma.projeto.findMany({ where: { ativo: true }, orderBy: { dt_acesso: 'desc' }, take: 10 }),
-    prisma.usuario.findMany({ where: { workspace_id: usuario.workspace_id }, select: { id: true, nome: true, email: true, cargo: true, imagem: true } }),
+    prisma.projeto.findMany({
+      where: { equipe_id: equipeId, ativo: true },
+      orderBy: { dt_acesso: 'desc' },
+      take: 10,
+      select: { id: true, nome: true, dt_acesso: true, imagem: true }
+    }),
+    prisma.usuario.findMany({
+      where: { workspace_id: usuario.workspace_id },
+      select: { id: true, nome: true, email: true, cargo: true, imagem: true }
+    }),
+    // Apenas colunas — tarefas são buscadas sob demanda ao clicar na notificação
     prisma.projeto.findMany({
       where: { workspace_id: usuario.workspace_id, ativo: true },
-      include: {
-        colunas: { include: { coluna: true }, orderBy: { ordem: 'asc' } },
-        tarefas: {
-          include: { usuario: true, coluna: true, prioridade: true, dificuldade: true, anexos: true, comentarios: { include: { usuario: true } } }
-        }
+      select: {
+        id: true, nome: true,
+        colunas: { include: { coluna: true }, orderBy: { ordem: 'asc' } }
       }
     })
   ])

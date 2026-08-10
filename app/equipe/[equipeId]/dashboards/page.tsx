@@ -125,7 +125,7 @@ export default async function DashboardsPage(props: Props) {
       if (isConcluida) p.concluidas++; else if (isAtrasada) p.atrasadas++; else if (isPendente) p.pendentes++; 
 
       const uNome = t.usuario?.nome || 'Sem Dono'
-      if (!mapaUsuarios.has(uNome)) mapaUsuarios.set(uNome, { nome: uNome, concluidas: 0, atrasadas: 0, total: 0 })
+      if (!mapaUsuarios.has(uNome)) mapaUsuarios.set(uNome, { id: t.usuario?.id || null, nome: uNome, concluidas: 0, atrasadas: 0, total: 0 })
       const u = mapaUsuarios.get(uNome)
       u.total++ 
       if (isConcluida) u.concluidas++; else if (isAtrasada) u.atrasadas++; 
@@ -145,9 +145,9 @@ export default async function DashboardsPage(props: Props) {
   })
 
   return (
-    <div className="p-8 h-full overflow-y-auto bg-background">
-      <header className="mb-8">
-          <h1 className="text-3xl font-bold text-foreground">Dashboards da Equipe</h1>
+    <div className="p-4 sm:p-6 lg:p-8 h-full overflow-y-auto bg-background">
+      <header className="mb-6 sm:mb-8">
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-foreground">Dashboards da Equipe</h1>
       </header>
       
       <DashboardUI 
