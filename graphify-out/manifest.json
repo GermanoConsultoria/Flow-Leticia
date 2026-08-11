@@ -5,8 +5,8 @@
     "semantic_hash": ""
   },
   ".claude/settings.local.json": {
-    "mtime": 1785338977.8841414,
-    "ast_hash": "410ca8fbb1895f63d977bd31e4c33525",
+    "mtime": 1786371061.6008153,
+    "ast_hash": "bf3483b5208dc6cd38b218d8eba5862b",
     "semantic_hash": ""
   },
   ".devcontainer/devcontainer.json": {
@@ -20,8 +20,8 @@
     "semantic_hash": ""
   },
   "app/actions.ts": {
-    "mtime": 1784226565.0,
-    "ast_hash": "d02954e3b330933e2299d44499d4eaf9",
+    "mtime": 1786372340.1476722,
+    "ast_hash": "fa545e91551ee30df5d953ecc048f7c4",
     "semantic_hash": ""
   },
   "app/api/[...nextauth]/route.ts": {
@@ -110,13 +110,13 @@
     "semantic_hash": ""
   },
   "app/equipe/[equipeId]/dashboards/page.tsx": {
-    "mtime": 1784226565.0,
-    "ast_hash": "2946e29a2dcbe05abf80d4ebe857920b",
+    "mtime": 1786372451.4907715,
+    "ast_hash": "ef3f637605a048f995703829bebf7779",
     "semantic_hash": ""
   },
   "app/equipe/[equipeId]/layout.tsx": {
-    "mtime": 1784226565.0,
-    "ast_hash": "f26cd03d223cb70044eacb6caa57c8d0",
+    "mtime": 1786372350.4474056,
+    "ast_hash": "653ade4ce0188f381c31e5d075e893ef",
     "semantic_hash": ""
   },
   "app/equipe/[equipeId]/minhas-tarefas/page.tsx": {
@@ -185,8 +185,8 @@
     "semantic_hash": ""
   },
   "app/layout.tsx": {
-    "mtime": 1784226565.0,
-    "ast_hash": "70a70307a3002d49e213c86eeeef79d7",
+    "mtime": 1786370893.9190638,
+    "ast_hash": "65b477963051ae5dbb03d94f0e4636a2",
     "semantic_hash": ""
   },
   "app/login/page.tsx": {
@@ -230,8 +230,8 @@
     "semantic_hash": ""
   },
   "components/AuthenticatedLayout.tsx": {
-    "mtime": 1785335313.7514248,
-    "ast_hash": "5e5a03baa5b8fde48ce0919152ad6392",
+    "mtime": 1786372393.9531946,
+    "ast_hash": "35de8d96ac31b76ffff6ee9892c4524f",
     "semantic_hash": ""
   },
   "components/AvatarProjeto.tsx": {
@@ -320,13 +320,13 @@
     "semantic_hash": ""
   },
   "components/DashboardUI.tsx": {
-    "mtime": 1784226565.0,
-    "ast_hash": "d476eb68bb5579e17d1c0e4f4cea7b70",
+    "mtime": 1786372445.235279,
+    "ast_hash": "057acb67c262fd90c1a950761f4a5894",
     "semantic_hash": ""
   },
   "components/EquipeTopbar.tsx": {
-    "mtime": 1785335313.7241452,
-    "ast_hash": "239cba1b7ac1ccb51cbffcb4b725708e",
+    "mtime": 1786371781.5182898,
+    "ast_hash": "56e7cf3ef05ca9f4f3ed35c5129e837f",
     "semantic_hash": ""
   },
   "components/FiltroPortfolio.tsx": {
@@ -455,8 +455,8 @@
     "semantic_hash": ""
   },
   "components/ModalTarefa.tsx": {
-    "mtime": 1784226565.0,
-    "ast_hash": "e545bd42b1533614afb2ef286e9b9117",
+    "mtime": 1786370993.2476666,
+    "ast_hash": "a9599ed188026101351081f54448b3d4",
     "semantic_hash": ""
   },
   "components/ModalTransferirTarefa.tsx": {
@@ -485,8 +485,8 @@
     "semantic_hash": ""
   },
   "components/SinoNotificacoes.tsx": {
-    "mtime": 1784226565.0,
-    "ast_hash": "d43281c9aaa37d1b4393950300673122",
+    "mtime": 1786372384.5218,
+    "ast_hash": "c26d56aa6dd1003552bb59727025459f",
     "semantic_hash": ""
   },
   "components/TarefaViewManager.tsx": {
@@ -550,8 +550,8 @@
     "semantic_hash": ""
   },
   "next.config.ts": {
-    "mtime": 1784226565.0,
-    "ast_hash": "9b77af189a21a7a64e4bd7a426f64176",
+    "mtime": 1786372400.1751337,
+    "ast_hash": "c89d0b193fd29122f3027a46d517097e",
     "semantic_hash": ""
   },
   "package.json": {
@@ -692,6 +692,36 @@
   "public/window.svg": {
     "mtime": 1784226565.0,
     "ast_hash": "a2760511c65806022ad20adf74370ff3",
+    "semantic_hash": ""
+  },
+  "app/equipe/[equipeId]/dashboards/loading.tsx": {
+    "mtime": 1786372413.2582092,
+    "ast_hash": "ee8136fb8c69a08e30ae5156e14187dc",
+    "semantic_hash": ""
+  },
+  "app/equipe/[equipeId]/loading.tsx": {
+    "mtime": 1786372406.7188568,
+    "ast_hash": "f8d8fb883ea7ad1af2845cc4baa79463",
+    "semantic_hash": ""
+  },
+  "app/equipe/[equipeId]/minhas-tarefas/loading.tsx": {
+    "mtime": 1786372429.8217275,
+    "ast_hash": "04e787fc319635073bf6f40c9ce61ecb",
+    "semantic_hash": ""
+  },
+  "app/equipe/[equipeId]/projeto/[id]/loading.tsx": {
+    "mtime": 1786372417.9878857,
+    "ast_hash": "9fe28b867e2d7170e7779f83298c252f",
+    "semantic_hash": ""
+  },
+  "app/equipe/[equipeId]/sprint/loading.tsx": {
+    "mtime": 1786372423.2924545,
+    "ast_hash": "a3ad11be4661deb01871cee1677b78e3",
+    "semantic_hash": ""
+  },
+  "components/ThemeProvider.tsx": {
+    "mtime": 1786370883.6849778,
+    "ast_hash": "30446ff2766acaae520f5a1b6431692c",
     "semantic_hash": ""
   }
 }

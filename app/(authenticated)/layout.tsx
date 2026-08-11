@@ -3,16 +3,12 @@ import { prisma } from '@/lib/prisma'
 import { redirect } from 'next/navigation'
 import AuthenticatedLayout from '@/components/AuthenticatedLayout'
 
-export default async function EquipeLayout({
+export default async function AuthenticatedRootLayout({
   children,
-  params,
 }: {
   children: React.ReactNode
-  params: Promise<{ equipeId: string }>
 }) {
-  const { equipeId } = await params
   const session = await auth()
-
   if (!session?.user?.email) redirect('/login')
 
   const usuario = await prisma.usuario.findUnique({
@@ -22,13 +18,12 @@ export default async function EquipeLayout({
 
   if (!usuario) redirect('/login')
 
-  const equipeAtual = usuario.equipes.find(e => e.equipe_id === equipeId)
-  
-  if (!equipeAtual) redirect('/')
+  const minhasEquipes = usuario.equipes.map(e => e.equipe)
+  const equipeAtual = minhasEquipes[0] ?? null
 
   const [projetosIniciais, usuariosDoWorkspace, projetosParaSino] = await Promise.all([
     prisma.projeto.findMany({
-      where: { equipe_id: equipeId, ativo: true },
+      where: { workspace_id: usuario.workspace_id, ativo: true },
       orderBy: { dt_acesso: 'desc' },
       take: 10,
       select: { id: true, nome: true, dt_acesso: true, imagem: true }
@@ -37,7 +32,6 @@ export default async function EquipeLayout({
       where: { workspace_id: usuario.workspace_id },
       select: { id: true, nome: true, email: true, cargo: true, imagem: true }
     }),
-    // Apenas colunas — tarefas são buscadas sob demanda ao clicar na notificação
     prisma.projeto.findMany({
       where: { workspace_id: usuario.workspace_id, ativo: true },
       select: {
@@ -49,13 +43,13 @@ export default async function EquipeLayout({
 
   return (
     <AuthenticatedLayout
-       usuario={usuario as unknown as import('@/types').Usuario}
-       equipeAtual={equipeAtual.equipe}
-       minhasEquipes={usuario.equipes.map(e => e.equipe)}
-       projetosIniciais={projetosIniciais}
-       usuarioLogadoId={usuario.id}
-       usuariosDoWorkspace={usuariosDoWorkspace}
-       projetosParaSino={projetosParaSino as unknown as import('@/types').ProjetoComColunas[]}
+      usuario={usuario as unknown as import('@/types').Usuario}
+      equipeAtual={equipeAtual}
+      minhasEquipes={minhasEquipes}
+      projetosIniciais={projetosIniciais}
+      usuarioLogadoId={usuario.id}
+      usuariosDoWorkspace={usuariosDoWorkspace}
+      projetosParaSino={projetosParaSino as unknown as import('@/types').ProjetoComColunas[]}
     >
       {children}
     </AuthenticatedLayout>

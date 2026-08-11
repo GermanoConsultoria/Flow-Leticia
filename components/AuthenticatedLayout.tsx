@@ -22,9 +22,14 @@ interface AuthenticatedLayoutProps {
   projetosParaSino?: ProjetoComColunas[]
 }
 
-export default function AuthenticatedLayout({ children, usuario, equipeAtual, minhasEquipes, projetosIniciais, usuarioLogadoId, usuariosDoWorkspace, projetosParaSino }: AuthenticatedLayoutProps) {
+export default function AuthenticatedLayout({ children, usuario, equipeAtual: equipeAtualProp, minhasEquipes, projetosIniciais, usuarioLogadoId, usuariosDoWorkspace, projetosParaSino }: AuthenticatedLayoutProps) {
   const pathname = usePathname()
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+
+  const equipeIdFromPath = pathname?.match(/\/equipe\/([^/]+)/)?.[1]
+  const equipeAtual = equipeIdFromPath
+    ? (minhasEquipes.find(e => e.id === equipeIdFromPath) ?? equipeAtualProp)
+    : equipeAtualProp
   const [showModalProjeto, setShowModalProjeto] = useState(false)
   const [financeiroAberto, setFinanceiroAberto] = useState(pathname?.startsWith('/financeiro') ?? false)
 
