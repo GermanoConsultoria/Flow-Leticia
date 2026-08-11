@@ -112,17 +112,21 @@ export default function ModalCriarTarefa({ projetoId, colunas, usuarios }: Props
       </button>
 
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity" onClick={() => setIsOpen(false)} />
 
-          <div className="relative bg-surface rounded-xl shadow-2xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in duration-200 border border-border">
-            
-            <div className="px-6 py-4 border-b border-border bg-surface-highlight/20 flex justify-between items-center">
-              <h2 className="text-lg font-bold text-foreground">Criar Nova Tarefa</h2>
-              <button onClick={() => setIsOpen(false)} className="text-text-muted hover:text-foreground">✕</button>
+          <div className="relative bg-surface sm:rounded-xl rounded-t-2xl shadow-2xl w-full sm:max-w-lg flex flex-col max-h-[92vh] sm:max-h-[90vh] animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200 border border-border border-b-0 sm:border-b">
+            {/* drag handle mobile */}
+            <div className="sm:hidden flex justify-center pt-3 pb-0 shrink-0">
+              <div className="w-10 h-1 bg-border rounded-full" />
             </div>
-            
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+
+            <div className="px-6 py-4 border-b border-border bg-surface-highlight/20 flex justify-between items-center shrink-0">
+              <h2 className="text-lg font-bold text-foreground">Criar Nova Tarefa</h2>
+              <button onClick={() => setIsOpen(false)} className="text-text-muted hover:text-foreground p-1">✕</button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4 overflow-y-auto">
               
               {/* TÍTULO */}
               <div>
@@ -147,7 +151,7 @@ export default function ModalCriarTarefa({ projetoId, colunas, usuarios }: Props
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* DATA */}
                 <div>
                    <label className="block text-xs font-semibold text-text-muted uppercase mb-1">Vencimento</label>
@@ -206,7 +210,7 @@ export default function ModalCriarTarefa({ projetoId, colunas, usuarios }: Props
               </div>
 
               {/* --- NOVA LINHA: PRIORIDADE E RECORRÊNCIA --- */}
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 xs:grid-cols-2 gap-3 sm:gap-4">
                  {/* PRIORIDADE */}
                  <div>
                    <label className="block text-xs font-semibold text-text-muted uppercase mb-1">Prioridade</label>
@@ -274,7 +278,7 @@ export default function ModalCriarTarefa({ projetoId, colunas, usuarios }: Props
               )}
 
               {/* DIFICULDADE E RESPONSÁVEL */}
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-text-muted uppercase mb-1">Dificuldade</label>
                     <select 
@@ -301,7 +305,7 @@ export default function ModalCriarTarefa({ projetoId, colunas, usuarios }: Props
               </div>
 
               {/* FORMATO E SELECIONAR */}
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-text-muted uppercase mb-1">Formato <span className="normal-case font-normal">(opcional)</span></label>
                   <select value={formato} onChange={e => setFormato(e.target.value)} className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-foreground focus:ring-2 focus:ring-indigo-500 outline-none">
@@ -324,18 +328,18 @@ export default function ModalCriarTarefa({ projetoId, colunas, usuarios }: Props
                 </div>
               </div>
 
-              <div className="flex justify-end pt-4 gap-2 border-t border-border mt-2">
-                <button 
-                  type="button" 
+              <div className="flex justify-end pt-4 gap-2 border-t border-border mt-2 pb-safe">
+                <button
+                  type="button"
                   onClick={() => setIsOpen(false)}
-                  className="px-4 py-2 text-sm text-text-muted hover:text-foreground transition-colors"
+                  className="px-4 py-2.5 text-sm text-text-muted hover:text-foreground transition-colors"
                 >
                   Cancelar
                 </button>
-                <button 
-                  type="submit" 
+                <button
+                  type="submit"
                   disabled={isSaving}
-                  className="bg-indigo-600 hover:bg-indigo-500 text-white px-6 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 flex items-center gap-2"
+                  className="bg-indigo-600 hover:bg-indigo-500 text-white px-6 py-2.5 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 flex items-center gap-2"
                 >
                   {isSaving ? 'Criando...' : 'Criar Tarefa'}
                 </button>

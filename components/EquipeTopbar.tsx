@@ -52,7 +52,7 @@ export default function EquipeTopbar({ equipeAtual, minhasEquipes, botaoMenu, us
       <header className="h-16 bg-surface border-b border-border flex items-center px-4 lg:px-6 flex-shrink-0 z-30">
 
         {/* 1. Logo e Hambúrguer */}
-        <div className="flex items-center gap-3 w-[240px]">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {botaoMenu}
           <div className="hidden sm:flex items-center gap-2">
             <div className="relative w-24 h-9">
@@ -80,7 +80,7 @@ export default function EquipeTopbar({ equipeAtual, minhasEquipes, botaoMenu, us
         </div>
 
         {/* 2. Área Contextual */}
-        <div className="flex items-center gap-4 ml-2 border-l border-border pl-6">
+        <div className="flex items-center gap-4 ml-1 sm:ml-2 border-l border-border pl-3 sm:pl-6">
           {isGlobalHome ? (
             <div className="flex items-center gap-2 px-2 py-1.5 cursor-default select-none">
               <div className="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-500 flex items-center justify-center shadow-sm border border-indigo-500/20">

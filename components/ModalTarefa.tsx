@@ -306,13 +306,16 @@ export default function ModalTarefa({ tarefa, isOpen, onClose, usuarios, projeto
     }
 
     return (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center sm:p-4">
             <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
 
-            <div className="relative bg-surface w-full max-w-2xl rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] border border-border animate-in zoom-in-95 duration-200">
+            <div className="relative bg-surface w-full sm:max-w-2xl sm:rounded-xl rounded-t-2xl shadow-2xl flex flex-col max-h-[92vh] sm:max-h-[90vh] border border-border border-b-0 sm:border-b animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
+                <div className="sm:hidden flex justify-center pt-3 shrink-0">
+                  <div className="w-10 h-1 bg-border rounded-full" />
+                </div>
 
                 {/* HEADER */}
-                <div className="flex justify-between items-start p-5 border-b border-border bg-surface-highlight/20">
+                <div className="flex justify-between items-start p-5 border-b border-border bg-surface-highlight/20 shrink-0">
                     <div className="flex-1 mr-4">
                         {modoEdicao ? (
                             <input
@@ -669,7 +672,7 @@ export default function ModalTarefa({ tarefa, isOpen, onClose, usuarios, projeto
                 </div>
 
                 {/* FOOTER */}
-                <div className="p-4 bg-surface border-t border-border flex justify-between items-center">
+                <div className="p-4 bg-surface border-t border-border flex justify-between items-center shrink-0">
                     {modoEdicao ? (
                         <>
                             <BotaoDeletar

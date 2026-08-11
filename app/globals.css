@@ -31,10 +31,10 @@ html {
   }
 }
 
-/* 3. (Opcional) Em telas muito pequenas ou projetores antigos (1024px) */
-@media (max-width: 1024px) {
+/* 3. Tablets e notebooks menores (1024px) — compacto mas legível */
+@media (max-width: 1024px) and (min-width: 769px) {
   html {
-    font-size: 13px; /* Tudo fica bem compacto */
+    font-size: 13px;
   }
 }
 
@@ -88,3 +88,29 @@ input, textarea, select {
 .bg-surface { background-color: var(--color-surface); }
 .text-foreground { color: var(--color-foreground); }
 .text-muted { color: var(--color-text-muted); }
+
+/* Safe area para iPhone com notch/home indicator */
+.pb-safe {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+/* Mobile font-size override — não reduzir em telas menores que 768px */
+@media (max-width: 768px) {
+  html {
+    font-size: 15px;
+  }
+}
+
+/* Animação de slide bottom para modais mobile */
+@keyframes slide-in-from-bottom {
+  from { transform: translateY(100%); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+.animate-in.slide-in-from-bottom-4 {
+  animation: slide-in-from-bottom 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+}
+@media (min-width: 640px) {
+  .animate-in.slide-in-from-bottom-4 {
+    animation: none;
+  }
+}
