@@ -183,7 +183,7 @@ export default function MinhasTarefasView({
     if (!tarefaParaConcluir) return
     const tarefa = tarefasIniciais.find(t => t.id === tarefaParaConcluir)
     if (!tarefa) return
-    const quemConcluiuId = usuarios[0]?.id || tarefa.usuario_id
+    const quemConcluiuId = usuarioLogadoId || tarefa.usuario_id
 
     startTransition(async () => {
         await concluirTarefaComComentario(tarefaParaConcluir, comentario, tarefa.projeto_id, quemConcluiuId ?? '')

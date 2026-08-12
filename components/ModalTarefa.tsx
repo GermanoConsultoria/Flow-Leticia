@@ -2,7 +2,7 @@
 
 import { useState, useTransition, useEffect, ClipboardEvent } from 'react'
 import { toast } from 'sonner'
-import { atualizarTarefa, excluirTarefa, adicionarComentario, excluirAnexo, concluirTarefaComComentario } from '@/app/actions'
+import { atualizarTarefa, excluirTarefa, adicionarComentario, excluirAnexo, concluirTarefaComComentario, getTarefaCompleta } from '@/app/actions'
 import { extrairHoraBRT } from '@/lib/date'
 import BotaoAnexo from '@/components/BotaoAnexo'
 import BotaoDeletar from './BotaoDeletar'
@@ -65,6 +65,7 @@ export default function ModalTarefa({ tarefa, isOpen, onClose, usuarios, projeto
     const [printImagem, setPrintImagem] = useState<File | null>(null)
     const [previewUrl, setPreviewUrl] = useState<string | null>(null)
     const [isUploadingComment, setIsUploadingComment] = useState(false)
+    const [isLoadingDetalhes, setIsLoadingDetalhes] = useState(false)
 
     // Hook do UploadThing (Rota 'comentarioImage' que criamos no core.ts)
     const { startUpload } = useUploadThing("comentarioImage")
@@ -83,12 +84,18 @@ export default function ModalTarefa({ tarefa, isOpen, onClose, usuarios, projeto
             setRecorrencia(tarefa.recorrencia || 'NAO')
             setDiasRecorrencia(tarefa.dias_recorrencia ? tarefa.dias_recorrencia.split(',').map(Number) : [0,1,2,3,4,5,6])
             setDiaMesRecorrencia(tarefa.dia_mes_recorrencia || 1)
-            setListaAnexos(tarefa.anexos || [])
+            setListaAnexos([])
+            setListaComentarios([])
 
-            const comentariosOrdenados = [...(tarefa.comentarios || [])].sort((a, b) =>
-                new Date(b.dt_insert).getTime() - new Date(a.dt_insert).getTime()
-            )
-            setListaComentarios(comentariosOrdenados)
+            setIsLoadingDetalhes(true)
+            getTarefaCompleta(tarefa.id).then(completa => {
+                if (!completa) return
+                setListaAnexos(completa.anexos || [])
+                const ordenados = [...(completa.comentarios || [])].sort((a, b) =>
+                    new Date(b.dt_insert).getTime() - new Date(a.dt_insert).getTime()
+                )
+                setListaComentarios(ordenados as never)
+            }).finally(() => setIsLoadingDetalhes(false))
 
             if (tarefa.dt_vencimento) {
                 const iso = new Date(tarefa.dt_vencimento).toISOString().split('T')[0]
@@ -585,7 +592,11 @@ export default function ModalTarefa({ tarefa, isOpen, onClose, usuarios, projeto
                         </h3>
 
                         <div className="space-y-3 mb-4 max-h-[200px] overflow-y-auto custom-scrollbar-thin pr-2">
-                            {listaComentarios.length === 0 ? (
+                            {isLoadingDetalhes ? (
+                                <div className="text-center py-4">
+                                    <p className="text-xs text-text-muted">Carregando...</p>
+                                </div>
+                            ) : listaComentarios.length === 0 ? (
                                 <div className="text-center py-4 bg-surface-highlight/5 rounded-lg border border-dashed border-border">
                                     <p className="text-xs text-text-muted">Nenhum comentário. Seja o primeiro!</p>
                                 </div>

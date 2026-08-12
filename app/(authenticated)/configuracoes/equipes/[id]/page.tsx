@@ -32,6 +32,19 @@ async function atualizarNomeColuna(id: string, novoNome: string) {
 async function excluirColuna(formData: FormData) {
   'use server'
   const id = formData.get('id') as string
+
+  const [tarefasNaColuna, projetosVinculados] = await Promise.all([
+    prisma.tarefa.count({ where: { coluna_id: id, concluida: false } }),
+    prisma.projetoColuna.count({ where: { coluna_id: id } }),
+  ])
+
+  if (tarefasNaColuna > 0) {
+    throw new Error(`Essa coluna possui ${tarefasNaColuna} tarefa(s) ativa(s). Mova-as antes de excluir.`)
+  }
+  if (projetosVinculados > 0) {
+    throw new Error(`Essa coluna está vinculada a ${projetosVinculados} projeto(s). Desvincule-a antes de excluir.`)
+  }
+
   await prisma.coluna.delete({ where: { id } })
   revalidatePath('/', 'layout')
 }

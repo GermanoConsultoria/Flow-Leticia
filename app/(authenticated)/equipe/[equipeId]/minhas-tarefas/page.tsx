@@ -33,8 +33,7 @@ export default async function MinhasTarefasPage({ params }: { params: Promise<{ 
     },
     orderBy: { dt_vencimento: 'asc' },
     include: {
-      projeto: true, coluna: true, usuario: true, anexos: true,
-      comentarios: { include: { usuario: true }, orderBy: { dt_insert: 'asc' } },
+      projeto: true, coluna: true, usuario: true,
       prioridade: true, dificuldade: true
     }
   })

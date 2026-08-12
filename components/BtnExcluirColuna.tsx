@@ -12,7 +12,7 @@ export default function BtnExcluirColuna() {
       disabled={pending}
       onClick={(e) => {
          // Lógica do navegador (Client Side)
-         if(!confirm('Tem certeza? Se houver tarefas nessa coluna, a exclusão pode falhar.')) {
+         if(!confirm('Excluir esta coluna? Só é permitido se não houver tarefas ativas nem projetos vinculados.')) {
             e.preventDefault();
          }
       }}

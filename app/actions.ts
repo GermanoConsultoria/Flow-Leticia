@@ -112,6 +112,7 @@ export async function toggleStatusProjeto(projetoId: string) {
 
   const usuarioLogado = await prisma.usuario.findUnique({ where: { email: session.user.email } })
   if (!usuarioLogado) return
+  if (!['OWNER', 'MANAGER'].includes(usuarioLogado.role)) return
 
   // Valida que o projeto pertence ao workspace do usuário antes de alterar
   const projeto = await prisma.projeto.findFirst({
@@ -243,6 +244,13 @@ export async function atualizarTarefa(
   if (!tarefaAntiga) return { success: false, error: 'Tarefa não encontrada.' }
 
   try {
+    // Garante que coluna_id é válido antes de salvar (evita FK constraint)
+    let colunaIdValido: string | null = null
+    if (data.coluna_id) {
+      const colunaExiste = await prisma.coluna.findUnique({ where: { id: data.coluna_id }, select: { id: true } })
+      colunaIdValido = colunaExiste ? data.coluna_id : null
+    }
+
     await prisma.tarefa.update({
       where: { id: tarefaId },
       data: {
@@ -252,7 +260,7 @@ export async function atualizarTarefa(
         dificuldade_id: data.dificuldade_id,
         usuario_id: data.usuario_id || null,
         dt_vencimento: data.dt_vencimento,
-        coluna_id: data.coluna_id,
+        coluna_id: colunaIdValido,
         recorrencia: data.recorrencia,
         dias_recorrencia: data.dias_recorrencia ?? null,
         dia_mes_recorrencia: data.dia_mes_recorrencia ?? null,
@@ -978,6 +986,19 @@ export async function criarProjeto(formData: FormData): Promise<ActionResult<{ i
 
 export async function excluirColuna(formData: FormData) {
   const id = formData.get('id') as string
+
+  const [tarefasNaColuna, projetosVinculados] = await Promise.all([
+    prisma.tarefa.count({ where: { coluna_id: id, concluida: false } }),
+    prisma.projetoColuna.count({ where: { coluna_id: id } }),
+  ])
+
+  if (tarefasNaColuna > 0) {
+    throw new Error(`Essa coluna possui ${tarefasNaColuna} tarefa(s) ativa(s). Mova-as antes de excluir.`)
+  }
+  if (projetosVinculados > 0) {
+    throw new Error(`Essa coluna está vinculada a ${projetosVinculados} projeto(s). Desvincule-a antes de excluir.`)
+  }
+
   await prisma.coluna.delete({ where: { id } })
   revalidatePath('/configuracoes/colunas')
 }
@@ -1457,6 +1478,19 @@ export async function editarProjeto(formData: FormData): Promise<ActionResult> {
 }
 
 export async function excluirProjetoCompleto(projetoId: string) {
+  const session = await auth()
+  if (!session?.user?.email) return { success: false, error: 'Não autenticado.' }
+
+  const usuarioLogado = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+  if (!usuarioLogado || !['OWNER', 'MANAGER'].includes(usuarioLogado.role)) {
+    return { success: false, error: 'Sem permissão.' }
+  }
+
+  const projetoValido = await prisma.projeto.findFirst({
+    where: { id: projetoId, workspace_id: usuarioLogado.workspace_id }
+  })
+  if (!projetoValido) return { success: false, error: 'Projeto não encontrado.' }
+
   // 1. Busca todas as tarefas do projeto para limpar as dependências
   const tarefas = await prisma.tarefa.findMany({ 
       where: { projeto_id: projetoId }, 
