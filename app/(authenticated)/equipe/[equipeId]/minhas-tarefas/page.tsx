@@ -22,12 +22,10 @@ export default async function MinhasTarefasPage({ params }: { params: Promise<{ 
   if (!usuario) return <div>Usuário não encontrado.</div>
 
   const dataBrasil = hojeNoFusoBrasil()
-  const filtroTarefas = usuario.role === 'OWNER' ? {} : { usuario_id: usuario.id }
 
   // 1. BUSCA DE TAREFAS (Filtro em cascata pela Equipe)
   const tarefas = await prisma.tarefa.findMany({
     where: {
-      ...filtroTarefas,
       projeto: {
          ativo: true,
          equipe_id: equipeId // <--- A MÁGICA AQUI: Só tarefas de projetos desta equipe

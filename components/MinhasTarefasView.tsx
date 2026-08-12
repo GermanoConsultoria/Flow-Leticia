@@ -155,7 +155,7 @@ export default function MinhasTarefasView({
   const [busca, setBusca] = useState('')
   const [projetoId, setProjetoId] = useState('')
   const [prioridadeFilter, setPrioridadeFilter] = useState('')
-  const [usuarioId, setUsuarioId] = useState('')
+  const [usuarioId, setUsuarioId] = useState(usuarioLogadoId)
   const [statusFilter, setStatusFilter] = useState(defaultStatusFilter)
 
   const formatarData = (dataOriginal: Date | string | null) => {

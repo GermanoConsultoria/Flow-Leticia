@@ -320,6 +320,7 @@ export async function atualizarTarefa(
     revalidatePath('/')
     return { success: true, data: undefined }
   } catch (err) {
+    console.error('[atualizarTarefa] ERRO:', err)
     const msg = err instanceof Error ? err.message : 'Erro ao salvar tarefa.'
     return { success: false, error: msg }
   }

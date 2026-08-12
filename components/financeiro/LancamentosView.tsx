@@ -124,6 +124,9 @@ export default function LancamentosView({ lancamentos: inicial, planoContas, tip
     const now = new Date()
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
   })
+  const [modoFiltroData, setModoFiltroData] = useState<'MES' | 'PERIODO'>('MES')
+  const [dataInicioPeriodo, setDataInicioPeriodo] = useState('')
+  const [dataFimPeriodo, setDataFimPeriodo] = useState('')
 
   const montado = useRef(false)
 
@@ -131,11 +134,14 @@ export default function LancamentosView({ lancamentos: inicial, planoContas, tip
     try {
       let dataInicio: string | undefined
       let dataFim: string | undefined
-      if (filtroMes !== 'TODOS') {
+      if (modoFiltroData === 'MES' && filtroMes !== 'TODOS') {
         const [ano, mes] = filtroMes.split('-')
         dataInicio = `${ano}-${mes}-01`
         const ultimo = new Date(Number(ano), Number(mes), 0)
         dataFim = `${ano}-${mes}-${String(ultimo.getDate()).padStart(2, '0')}`
+      } else if (modoFiltroData === 'PERIODO') {
+        dataInicio = dataInicioPeriodo || undefined
+        dataFim = dataFimPeriodo || undefined
       }
       const atualizados = await getLancamentosFinanceiros(tipo, {
         dataInicio,
@@ -147,7 +153,7 @@ export default function LancamentosView({ lancamentos: inicial, planoContas, tip
     } catch {
       toast.error('Erro ao carregar lançamentos.')
     }
-  }, [tipo, filtroMes, filtroStatus, filtroCategoria])
+  }, [tipo, filtroMes, filtroStatus, filtroCategoria, modoFiltroData, dataInicioPeriodo, dataFimPeriodo])
 
   useEffect(() => {
     if (!montado.current) { montado.current = true; return }
@@ -281,7 +287,39 @@ export default function LancamentosView({ lancamentos: inicial, planoContas, tip
             <option key={c.id} value={c.id}>{c.nome}</option>
           ))}
         </select>
-        <SeletorMes value={filtroMes} onChange={setFiltroMes} />
+        <div className="flex items-center gap-1 bg-surface border border-border rounded-lg p-1">
+          <button
+            onClick={() => setModoFiltroData('MES')}
+            className={`px-3 py-1 rounded text-xs font-medium transition-colors ${modoFiltroData === 'MES' ? 'bg-indigo-600 text-white' : 'text-gray-400 hover:text-foreground'}`}
+          >
+            Por Mês
+          </button>
+          <button
+            onClick={() => setModoFiltroData('PERIODO')}
+            className={`px-3 py-1 rounded text-xs font-medium transition-colors ${modoFiltroData === 'PERIODO' ? 'bg-indigo-600 text-white' : 'text-gray-400 hover:text-foreground'}`}
+          >
+            Por Período
+          </button>
+        </div>
+        {modoFiltroData === 'MES' ? (
+          <SeletorMes value={filtroMes} onChange={setFiltroMes} />
+        ) : (
+          <div className="flex items-center gap-2">
+            <input
+              type="date"
+              value={dataInicioPeriodo}
+              onChange={e => setDataInicioPeriodo(e.target.value)}
+              className="bg-surface border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <span className="text-gray-400 text-sm">até</span>
+            <input
+              type="date"
+              value={dataFimPeriodo}
+              onChange={e => setDataFimPeriodo(e.target.value)}
+              className="bg-surface border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+        )}
         <select
           value={filtroStatus}
           onChange={e => setFiltroStatus(e.target.value as StatusLancamento | 'TODOS')}
