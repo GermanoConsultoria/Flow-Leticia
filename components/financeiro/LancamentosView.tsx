@@ -2,9 +2,11 @@
 
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
 import { toast } from 'sonner'
-import { Plus, CheckCircle, XCircle, Trash2, Search, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Plus, CheckCircle, XCircle, Trash2, Search, ChevronDown, ChevronLeft, ChevronRight, FileDown } from 'lucide-react'
 import { pagarLancamento, cancelarLancamento, excluirLancamento, excluirEAvancarRecorrencia, excluirGrupoParcelas, getLancamentosFinanceiros } from '@/app/actions'
 import ModalLancamento from '@/components/financeiro/ModalLancamento'
+import ModalPreviewPdf from '@/components/ModalPreviewPdf'
+import { gerarPdfLancamentos } from '@/lib/pdf-lancamentos'
 import type { LancamentoComRelacoes, PlanoContas, TipoLancamento, StatusLancamento } from '@/types'
 
 interface Props {
@@ -127,6 +129,7 @@ export default function LancamentosView({ lancamentos: inicial, planoContas, tip
   const [modoFiltroData, setModoFiltroData] = useState<'MES' | 'PERIODO'>('MES')
   const [dataInicioPeriodo, setDataInicioPeriodo] = useState('')
   const [dataFimPeriodo, setDataFimPeriodo] = useState('')
+  const [pdfBlob, setPdfBlob] = useState<Blob | null>(null)
 
   const montado = useRef(false)
 
@@ -252,6 +255,19 @@ export default function LancamentosView({ lancamentos: inicial, planoContas, tip
     return new Date(l.dt_vencimento) < new Date(hoje)
   }
 
+  const labelPeriodo = modoFiltroData === 'MES'
+    ? (filtroMes === 'TODOS' ? 'Todos os meses' : new Date(Number(filtroMes.split('-')[0]), Number(filtroMes.split('-')[1]) - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }))
+    : `${dataInicioPeriodo ? formatarData(dataInicioPeriodo) : '...'} até ${dataFimPeriodo ? formatarData(dataFimPeriodo) : '...'}`
+
+  function handleExportarPdf() {
+    if (lancamentosFiltrados.length === 0) {
+      toast.error('Não há lançamentos para exportar com os filtros atuais.')
+      return
+    }
+    const blob = gerarPdfLancamentos({ lancamentos: lancamentosFiltrados, tipo, labelPeriodo })
+    setPdfBlob(blob)
+  }
+
   return (
     <div className="space-y-4">
       {/* Cards resumo */}
@@ -335,6 +351,12 @@ export default function LancamentosView({ lancamentos: inicial, planoContas, tip
           className={`flex items-center gap-2 ${corPrincipal} text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors flex-shrink-0`}
         >
           <Plus size={16} /> {tipo === 'DESPESA' ? 'Nova Despesa' : 'Nova Receita'}
+        </button>
+        <button
+          onClick={handleExportarPdf}
+          className="flex items-center gap-2 bg-surface border border-border text-foreground text-sm font-medium px-4 py-2 rounded-lg hover:bg-surface-highlight transition-colors flex-shrink-0"
+        >
+          <FileDown size={16} /> Exportar PDF
         </button>
       </div>
 
@@ -533,6 +555,14 @@ export default function LancamentosView({ lancamentos: inicial, planoContas, tip
             </div>
           </div>
         </div>
+      )}
+
+      {/* Modal preview PDF */}
+      {pdfBlob && (
+        <ModalPreviewPdf
+          pdfBlob={pdfBlob}
+          onClose={() => setPdfBlob(null)}
+        />
       )}
     </div>
   )
