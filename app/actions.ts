@@ -206,8 +206,9 @@ export async function criarTarefa(data: CriarTarefaDTO): Promise<ActionResult<{ 
     revalidatePath(`/sprint`)
 
     return { success: true, data: { id: novaTarefa.id } }
-  } catch {
-    return { success: false, error: 'Erro ao criar tarefa. Tente novamente.' }
+  } catch (e) {
+    console.error('Erro ao criar tarefa:', e)
+    return { success: false, error: 'Erro ao criar tarefa. Verifique se prioridade e dificuldade foram selecionadas.' }
   }
 }
 
@@ -893,6 +894,10 @@ export async function criarProjeto(formData: FormData): Promise<ActionResult<{ i
   const validacao = schemaCriarProjeto.safeParse({ nome, descricao })
   if (!validacao.success) {
     return { success: false, error: validacao.error.issues[0].message }
+  }
+
+  if (!equipeId) {
+    return { success: false, error: 'Selecione uma equipe antes de criar o projeto.' }
   }
 
   try {

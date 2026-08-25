@@ -7,6 +7,7 @@ import SidebarRecentes from '@/components/SidebarRecentes'
 import ModalCriarProjeto from '@/components/ModalCriarProjeto'
 import EquipeTopbar from '@/components/EquipeTopbar'
 import { signOut } from 'next-auth/react'
+import { toast } from 'sonner'
 import { Menu, ChevronDown, ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 import type { Usuario, EquipeBasica, ProjetoRecente, UsuarioBasico, ProjetoComColunas } from '@/types'
@@ -31,6 +32,13 @@ export default function AuthenticatedLayout({ children, usuario, equipeAtual: eq
     ? (minhasEquipes.find(e => e.id === equipeIdFromPath) ?? equipeAtualProp)
     : equipeAtualProp
   const [showModalProjeto, setShowModalProjeto] = useState(false)
+  const abrirModalProjeto = () => {
+    if (!equipeAtual?.id) {
+      toast.error('Selecione uma equipe antes de criar um projeto.')
+      return
+    }
+    setShowModalProjeto(true)
+  }
   const [financeiroAberto, setFinanceiroAberto] = useState(pathname?.startsWith('/financeiro') ?? false)
 
   // Ignora o layout se for a tela de login
@@ -126,12 +134,12 @@ export default function AuthenticatedLayout({ children, usuario, equipeAtual: eq
                 {/* BOTÃO NOVO PROJETO E LISTA RECENTE */}
                 <div className={`px-4 py-2 ${!isSidebarOpen && 'flex justify-center'}`}>
                     {isSidebarOpen ? (
-                        <button onClick={() => setShowModalProjeto(true)} className="w-full flex items-center justify-between px-2 py-1 text-xs font-semibold text-gray-500 hover:text-foreground hover:bg-surface-highlight rounded transition-colors uppercase">
+                        <button onClick={abrirModalProjeto} className="w-full flex items-center justify-between px-2 py-1 text-xs font-semibold text-gray-500 hover:text-foreground hover:bg-surface-highlight rounded transition-colors uppercase">
                             <span>Projetos Recentes</span>
                             <span className="text-lg leading-none">+</span>
                         </button>
                     ) : (
-                        <button onClick={() => setShowModalProjeto(true)} className="w-10 h-10 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold flex items-center justify-center shadow-md" title="Novo Projeto">+</button>
+                        <button onClick={abrirModalProjeto} className="w-10 h-10 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold flex items-center justify-center shadow-md" title="Novo Projeto">+</button>
                     )}
                 </div>
 

@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { criarProjeto, getColunasDaEquipe, getUsuariosDoWorkspace } from '@/app/actions'
 import { Rocket, Layout } from 'lucide-react'
+import { toast } from 'sonner'
 
 interface Props {
   isOpen: boolean
@@ -33,9 +34,13 @@ export default function ModalCriarProjeto({ isOpen, onClose, equipeId }: Props) 
 
   const handleSubmit = async (formData: FormData) => {
     setLoading(true)
-    await criarProjeto(formData)
+    const resultado = await criarProjeto(formData)
     setLoading(false)
-    onClose() 
+    if (!resultado.success) {
+      toast.error(resultado.error)
+      return
+    }
+    onClose()
   }
 
   return (
