@@ -5,6 +5,9 @@ import { useRouter } from 'next/navigation'
 import { useDrop, useDrag } from 'react-dnd'
 import { atualizarDataTarefa } from '@/app/actions'
 import { extrairHoraBRT } from '@/lib/date'
+import { gerarPdfCalendarioTarefas } from '@/lib/pdf-tarefas-calendario'
+import ModalPreviewPdf from '@/components/ModalPreviewPdf'
+import { FileDown } from 'lucide-react'
 import type { TarefaComRelacoes } from '@/types'
 
 interface Props {
@@ -27,6 +30,7 @@ export default function CalendarView({
   const [, startTransition] = useTransition()
   const [dataAtual, setDataAtual] = useState(initialDate || new Date())
   const [modo, setModo] = useState<'SEMANA' | 'MES'>(fixedViewMode || 'SEMANA')
+  const [pdfBlob, setPdfBlob] = useState<Blob | null>(null)
 
   useEffect(() => {
     if (initialDate) setDataAtual(initialDate)
@@ -109,6 +113,20 @@ export default function CalendarView({
     })
   }
 
+  const diasValidos = diasRenderizados.filter((d): d is Date => d !== null)
+  const tarefasVisiveis = diasValidos.flatMap(getTarefasDoDia)
+
+  const periodoLabel = modo === 'MES'
+    ? nomeMes
+    : diasValidos.length > 0
+        ? `Semana de ${diasValidos[0].toLocaleDateString('pt-BR')} a ${diasValidos[diasValidos.length - 1].toLocaleDateString('pt-BR')}`
+        : nomeMes
+
+  const handleExportarPdf = () => {
+    const blob = gerarPdfCalendarioTarefas({ tarefas: tarefasVisiveis, periodoLabel })
+    setPdfBlob(blob)
+  }
+
   const handleDropTarefa = (tarefaId: string, projetoId: string, novaData: Date) => {
     const dataSegura = new Date(novaData)
     dataSegura.setHours(12, 0, 0, 0)
@@ -133,12 +151,21 @@ export default function CalendarView({
                 </div>
             )}
         </div>
-        {!fixedViewMode && (
-            <div className="flex bg-surface-highlight p-1 rounded-lg border border-border">
-                <button onClick={() => setModo('SEMANA')} className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${modo === 'SEMANA' ? 'bg-surface text-indigo-400 shadow-sm' : 'text-text-muted hover:text-foreground'}`}>Semana</button>
-                <button onClick={() => setModo('MES')} className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${modo === 'MES' ? 'bg-surface text-indigo-400 shadow-sm' : 'text-text-muted hover:text-foreground'}`}>Mês</button>
-            </div>
-        )}
+        <div className="flex items-center gap-3">
+            {!fixedViewMode && (
+                <div className="flex bg-surface-highlight p-1 rounded-lg border border-border">
+                    <button onClick={() => setModo('SEMANA')} className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${modo === 'SEMANA' ? 'bg-surface text-indigo-400 shadow-sm' : 'text-text-muted hover:text-foreground'}`}>Semana</button>
+                    <button onClick={() => setModo('MES')} className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${modo === 'MES' ? 'bg-surface text-indigo-400 shadow-sm' : 'text-text-muted hover:text-foreground'}`}>Mês</button>
+                </div>
+            )}
+            <button
+                onClick={handleExportarPdf}
+                className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-foreground border border-border rounded-lg hover:bg-surface-highlight transition-colors"
+                title="Exportar PDF do período visível"
+            >
+                <FileDown size={14} /> Exportar PDF
+            </button>
+        </div>
       </div>
 
       {/* MODO MÊS */}
@@ -167,6 +194,8 @@ export default function CalendarView({
              })}
          </div>
       )}
+
+      {pdfBlob && <ModalPreviewPdf pdfBlob={pdfBlob} onClose={() => setPdfBlob(null)} />}
     </div>
   )
 }
