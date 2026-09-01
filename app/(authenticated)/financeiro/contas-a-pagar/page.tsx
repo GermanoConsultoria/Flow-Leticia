@@ -14,7 +14,7 @@ export default async function ContasAPagarPage() {
 
   const lancamentos = await prisma.lancamentoFinanceiro.findMany({
     where: { workspace_id: usuario.workspace_id, tipo: 'DESPESA' },
-    include: { plano_contas: true, anexos: true },
+    include: { plano_contas: true, anexos: true, parciais: { orderBy: { dt_pagamento: 'asc' } } },
     orderBy: { dt_vencimento: 'asc' },
   })
 
@@ -23,7 +23,11 @@ export default async function ContasAPagarPage() {
     orderBy: { nome: 'asc' },
   })
 
-  const lancamentosSerializados = lancamentos.map(l => ({ ...l, valor: Number(l.valor) }))
+  const lancamentosSerializados = lancamentos.map(l => ({
+    ...l,
+    valor: Number(l.valor),
+    parciais: l.parciais.map(p => ({ ...p, valor: Number(p.valor) })),
+  }))
 
   return (
     <div className="p-4 lg:p-8 max-w-7xl mx-auto">

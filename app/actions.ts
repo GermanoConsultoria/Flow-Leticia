@@ -2175,6 +2175,141 @@ export async function pagarLancamento(id: string, dt_pagamento: string): Promise
   }
 }
 
+// Cria o próximo lançamento de uma recorrência (usado ao quitar via pagamento ou parciais)
+async function gerarProximoRecorrente(lancamento: {
+  id: string
+  workspace_id: string
+  tipo: 'DESPESA' | 'RECEITA'
+  descricao: string
+  beneficiario: string | null
+  valor: import('@prisma/client').Prisma.Decimal
+  dt_vencimento: Date
+  numero_documento: string | null
+  plano_contas_id: string
+  recorrencia: import('@prisma/client').Recorrencia
+}) {
+  if (lancamento.recorrencia === 'NAO') return
+  const prox = new Date(lancamento.dt_vencimento)
+  if (lancamento.recorrencia === 'DIARIAMENTE') prox.setDate(prox.getDate() + 1)
+  else if (lancamento.recorrencia === 'SEMANALMENTE') prox.setDate(prox.getDate() + 7)
+  else prox.setMonth(prox.getMonth() + 1)
+
+  await prisma.lancamentoFinanceiro.create({
+    data: {
+      workspace_id: lancamento.workspace_id,
+      tipo: lancamento.tipo,
+      descricao: lancamento.descricao,
+      beneficiario: lancamento.beneficiario,
+      valor: lancamento.valor,
+      dt_vencimento: prox,
+      numero_documento: lancamento.numero_documento,
+      plano_contas_id: lancamento.plano_contas_id,
+      recorrencia: lancamento.recorrencia,
+      status: 'PENDENTE',
+      lancamento_pai_id: lancamento.id,
+    },
+  })
+}
+
+function revalidarFinanceiro() {
+  revalidatePath('/financeiro/contas-a-pagar')
+  revalidatePath('/financeiro/contas-a-receber')
+  revalidatePath('/financeiro/balancete')
+}
+
+export async function registrarPagamentoParcial(
+  lancamentoId: string,
+  valor: number,
+  dt_pagamento: string,
+  observacao?: string | null,
+): Promise<ActionResult<undefined>> {
+  const session = await auth()
+  if (!session?.user?.email) return { success: false, error: 'Não autenticado.' }
+
+  try {
+    const usuario = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+    if (!usuario) return { success: false, error: 'Usuário não encontrado.' }
+
+    if (typeof valor !== 'number' || isNaN(valor) || valor <= 0) {
+      return { success: false, error: 'Valor do parcial inválido.' }
+    }
+    if (!dt_pagamento) return { success: false, error: 'Data do parcial é obrigatória.' }
+
+    const lancamento = await prisma.lancamentoFinanceiro.findFirst({
+      where: { id: lancamentoId, workspace_id: usuario.workspace_id },
+      include: { parciais: true },
+    })
+    if (!lancamento) return { success: false, error: 'Lançamento não encontrado.' }
+    if (lancamento.status === 'CANCELADO') return { success: false, error: 'Lançamento cancelado não aceita parciais.' }
+    if (lancamento.status === 'PAGO') return { success: false, error: 'Lançamento já está quitado.' }
+
+    const total = Number(lancamento.valor)
+    const jaPago = lancamento.parciais.reduce((s, p) => s + Number(p.valor), 0)
+    const restante = Math.round((total - jaPago) * 100) / 100
+    const valorParcial = Math.round(valor * 100) / 100
+
+    if (valorParcial > restante) {
+      return { success: false, error: `O parcial (R$ ${valorParcial.toFixed(2)}) ultrapassa o saldo restante (R$ ${restante.toFixed(2)}).` }
+    }
+
+    await prisma.pagamentoParcial.create({
+      data: {
+        lancamento_id: lancamentoId,
+        valor: valorParcial,
+        dt_pagamento: new Date(dt_pagamento),
+        observacao: observacao?.trim() || null,
+      },
+    })
+
+    // Quitou o valor total? marca como PAGO e avança recorrência, se houver.
+    const novoTotal = Math.round((jaPago + valorParcial) * 100) / 100
+    if (novoTotal >= total) {
+      await prisma.lancamentoFinanceiro.update({
+        where: { id: lancamentoId },
+        data: { status: 'PAGO', dt_pagamento: new Date(dt_pagamento) },
+      })
+      await gerarProximoRecorrente(lancamento)
+    }
+
+    revalidarFinanceiro()
+    return { success: true, data: undefined }
+  } catch {
+    return { success: false, error: 'Erro ao registrar parcial.' }
+  }
+}
+
+export async function excluirPagamentoParcial(parcialId: string): Promise<ActionResult<undefined>> {
+  const session = await auth()
+  if (!session?.user?.email) return { success: false, error: 'Não autenticado.' }
+
+  try {
+    const usuario = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+    if (!usuario) return { success: false, error: 'Usuário não encontrado.' }
+
+    const parcial = await prisma.pagamentoParcial.findUnique({
+      where: { id: parcialId },
+      include: { lancamento: true },
+    })
+    if (!parcial || parcial.lancamento.workspace_id !== usuario.workspace_id) {
+      return { success: false, error: 'Parcial não encontrado.' }
+    }
+
+    // Uma vez que o lançamento saiu de PENDENTE (quitado ou cancelado), os parciais
+    // viram histórico. Mesma regra do resto do módulo: não se "despaga" nada
+    // automaticamente — pra desfazer, exclui/edita o lançamento inteiro.
+    if (parcial.lancamento.status !== 'PENDENTE') {
+      return { success: false, error: 'Lançamento já quitado ou cancelado — não é possível remover parciais.' }
+    }
+
+    await prisma.pagamentoParcial.delete({ where: { id: parcialId } })
+
+    revalidarFinanceiro()
+    return { success: true, data: undefined }
+  } catch {
+    return { success: false, error: 'Erro ao remover parcial.' }
+  }
+}
+
 export async function excluirEAvancarRecorrencia(id: string): Promise<ActionResult<undefined>> {
   const session = await auth()
   if (!session?.user?.email) return { success: false, error: 'Não autenticado.' }
@@ -2353,10 +2488,14 @@ export async function getLancamentosFinanceiros(
 
   const lancamentos = await prisma.lancamentoFinanceiro.findMany({
     where,
-    include: { plano_contas: true, anexos: true },
+    include: { plano_contas: true, anexos: true, parciais: { orderBy: { dt_pagamento: 'asc' } } },
     orderBy: { dt_vencimento: 'asc' },
   })
-  return lancamentos.map(l => ({ ...l, valor: Number(l.valor) }))
+  return lancamentos.map(l => ({
+    ...l,
+    valor: Number(l.valor),
+    parciais: l.parciais.map(p => ({ ...p, valor: Number(p.valor) })),
+  }))
 }
 
 export async function getBalancete(dataInicio: string, dataFim: string) {

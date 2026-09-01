@@ -255,6 +255,10 @@ export default function LancamentosView({ lancamentos: inicial, planoContas, tip
     return new Date(l.dt_vencimento) < new Date(hoje)
   }
 
+  function totalParcial(l: LancamentoComRelacoes) {
+    return (l.parciais ?? []).reduce((s, p) => s + Number(p.valor), 0)
+  }
+
   const labelPeriodo = modoFiltroData === 'MES'
     ? (filtroMes === 'TODOS' ? 'Todos os meses' : new Date(Number(filtroMes.split('-')[0]), Number(filtroMes.split('-')[1]) - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }))
     : `${dataInicioPeriodo ? formatarData(dataInicioPeriodo) : '...'} até ${dataFimPeriodo ? formatarData(dataFimPeriodo) : '...'}`
@@ -375,6 +379,8 @@ export default function LancamentosView({ lancamentos: inicial, planoContas, tip
                   {tipo === 'DESPESA' && <th className="text-left px-4 py-3">Beneficiário</th>}
                   <th className="text-left px-4 py-3">Categoria</th>
                   <th className="text-right px-4 py-3">Valor</th>
+                  <th className="text-right px-4 py-3">Parciais</th>
+                  <th className="text-right px-4 py-3">Restante</th>
                   <th className="text-center px-4 py-3">Vencimento</th>
                   <th className="text-center px-4 py-3">Pagamento</th>
                   <th className="text-center px-4 py-3">Nº Doc.</th>
@@ -402,6 +408,12 @@ export default function LancamentosView({ lancamentos: inicial, planoContas, tip
                     <td className="px-4 py-3 text-gray-400">{l.plano_contas.nome}</td>
                     <td className={`px-4 py-3 text-right font-semibold ${tipo === 'DESPESA' ? 'text-red-400' : 'text-emerald-400'}`}>
                       {formatarMoeda(Number(l.valor))}
+                    </td>
+                    <td className="px-4 py-3 text-right text-gray-400">
+                      {totalParcial(l) > 0 ? formatarMoeda(totalParcial(l)) : '—'}
+                    </td>
+                    <td className={`px-4 py-3 text-right font-semibold ${tipo === 'DESPESA' ? 'text-red-400' : 'text-emerald-400'}`}>
+                      {totalParcial(l) > 0 ? formatarMoeda(Math.max(0, Number(l.valor) - totalParcial(l))) : '—'}
                     </td>
                     <td className="px-4 py-3 text-center text-gray-300">{formatarData(l.dt_vencimento)}</td>
                     <td className="px-4 py-3 text-center text-gray-400">

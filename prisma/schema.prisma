@@ -321,11 +321,25 @@ model LancamentoFinanceiro {
   dt_insert         DateTime               @default(now())
   dt_update         DateTime               @default(now()) @updatedAt
   anexos            AnexoFinanceiro[]
+  parciais          PagamentoParcial[]
   lancamento_pai    LancamentoFinanceiro?  @relation("Parcelas", fields: [lancamento_pai_id], references: [id])
   parcelas          LancamentoFinanceiro[] @relation("Parcelas")
   plano_contas      PlanoContas            @relation(fields: [plano_contas_id], references: [id], onDelete: NoAction)
 
   @@map("lancamento_financeiro")
+}
+
+model PagamentoParcial {
+  id            String               @id @default(dbgenerated("gen_random_uuid()"))
+  lancamento_id String
+  valor         Decimal              @db.Decimal(15, 2)
+  dt_pagamento  DateTime
+  observacao    String?
+  dt_insert     DateTime             @default(now())
+  lancamento    LancamentoFinanceiro @relation(fields: [lancamento_id], references: [id], onDelete: Cascade)
+
+  @@index([lancamento_id])
+  @@map("pagamento_parcial")
 }
 
 model AnexoFinanceiro {

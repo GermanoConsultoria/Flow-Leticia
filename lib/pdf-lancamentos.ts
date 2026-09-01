@@ -16,6 +16,14 @@ function formatarData(data: Date | string) {
   return new Date(data).toLocaleDateString('pt-BR', { timeZone: 'UTC' })
 }
 
+function totalParciais(l: LancamentoComRelacoes) {
+  return (l.parciais ?? []).reduce((s, p) => s + Number(p.valor), 0)
+}
+
+function restanteDe(l: LancamentoComRelacoes) {
+  return Math.max(0, Math.round((Number(l.valor) - totalParciais(l)) * 100) / 100)
+}
+
 interface GerarPdfParams {
   lancamentos: LancamentoComRelacoes[]
   tipo: TipoLancamento
@@ -26,6 +34,7 @@ export function gerarPdfLancamentos({ lancamentos, tipo, labelPeriodo }: GerarPd
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
   const titulo = tipo === 'DESPESA' ? 'Contas a Pagar' : 'Contas a Receber'
   const corDestaque: [number, number, number] = tipo === 'DESPESA' ? [185, 28, 28] : [4, 120, 87]
+  const rotuloPago = tipo === 'DESPESA' ? 'pago' : 'recebido'
 
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(16)
@@ -43,18 +52,23 @@ export function gerarPdfLancamentos({ lancamentos, tipo, labelPeriodo }: GerarPd
   )
 
   const cabecalho = tipo === 'DESPESA'
-    ? ['Descrição', 'Beneficiário', 'Categoria', 'Valor', 'Vencimento', 'Pagamento', 'Nº Doc.', 'Status']
-    : ['Descrição', 'Categoria', 'Valor', 'Vencimento', 'Pagamento', 'Nº Doc.', 'Status']
+    ? ['Descrição', 'Beneficiário', 'Categoria', 'Valor', 'Parciais', 'Restante', 'Vencimento', 'Pagamento', 'Nº Doc.', 'Status']
+    : ['Descrição', 'Categoria', 'Valor', 'Parciais', 'Restante', 'Vencimento', 'Pagamento', 'Nº Doc.', 'Status']
 
   const colunaValorIndex = tipo === 'DESPESA' ? 3 : 2
+  const colunaParciaisIndex = colunaValorIndex + 1
+  const colunaRestanteIndex = colunaValorIndex + 2
 
   const linhas = lancamentos.map(l => {
     const descricao = l.descricao + (l.numero_parcelas && l.numero_parcelas > 1 ? ` (${l.parcela_atual}/${l.numero_parcelas})` : '')
+    const pago = totalParciais(l)
     const linha = [descricao]
     if (tipo === 'DESPESA') linha.push(l.beneficiario ?? '—')
     linha.push(
       l.plano_contas.nome,
       formatarMoeda(Number(l.valor)),
+      pago > 0 ? formatarMoeda(pago) : '—',
+      pago > 0 ? formatarMoeda(restanteDe(l)) : '—',
       formatarData(l.dt_vencimento),
       l.dt_pagamento ? formatarData(l.dt_pagamento) : '—',
       l.numero_documento ?? '—',
@@ -70,20 +84,29 @@ export function gerarPdfLancamentos({ lancamentos, tipo, labelPeriodo }: GerarPd
     styles: { fontSize: 8, cellPadding: 2.2, textColor: 30 },
     headStyles: { fillColor: corDestaque, textColor: 255, fontStyle: 'bold' },
     alternateRowStyles: { fillColor: [246, 247, 249] },
-    columnStyles: { [colunaValorIndex]: { halign: 'right' } },
+    columnStyles: {
+      [colunaValorIndex]: { halign: 'right', cellWidth: 24 },
+      [colunaParciaisIndex]: { halign: 'right', cellWidth: 24 },
+      [colunaRestanteIndex]: { halign: 'right', cellWidth: 24 },
+    },
     margin: { left: 14, right: 14 },
   })
 
-  const totalPendente = lancamentos.filter(l => l.status === 'PENDENTE').reduce((s, l) => s + Number(l.valor), 0)
+  // --- Totais ---
   const totalPago = lancamentos.filter(l => l.status === 'PAGO').reduce((s, l) => s + Number(l.valor), 0)
+  const pendentes = lancamentos.filter(l => l.status === 'PENDENTE').reduce((s, l) => s + Number(l.valor), 0)
+  const pagoParcial = lancamentos.filter(l => l.status === 'PENDENTE').reduce((s, l) => s + totalParciais(l), 0)
+  const totalPendentes = Math.round((pendentes - pagoParcial) * 100) / 100
 
-  const finalY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10
+  const y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10
 
-  doc.setFont('helvetica', 'bold')
   doc.setFontSize(10)
+  doc.setFont('helvetica', 'bold')
   doc.setTextColor(20)
-  doc.text(`Total Pendente: ${formatarMoeda(totalPendente)}`, 14, finalY)
-  doc.text(`Total ${tipo === 'DESPESA' ? 'Pago' : 'Recebido'}: ${formatarMoeda(totalPago)}`, 14, finalY + 6)
+  doc.text(`Total ${rotuloPago}: ${formatarMoeda(totalPago)}`, 14, y)
+  doc.text(`Pendentes: ${formatarMoeda(pendentes)}`, 14, y + 6)
+  doc.text(`${tipo === 'DESPESA' ? 'Pago' : 'Recebido'} parcial: ${formatarMoeda(pagoParcial)}`, 14, y + 12)
+  doc.text(`Total pendentes: ${formatarMoeda(totalPendentes)}`, 14, y + 18)
 
   const totalPaginas = doc.getNumberOfPages()
   for (let i = 1; i <= totalPaginas; i++) {
