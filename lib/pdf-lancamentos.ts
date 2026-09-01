@@ -93,9 +93,11 @@ export function gerarPdfLancamentos({ lancamentos, tipo, labelPeriodo }: GerarPd
   })
 
   // --- Totais ---
-  const totalPago = lancamentos.filter(l => l.status === 'PAGO').reduce((s, l) => s + Number(l.valor), 0)
+  const pagoQuitados = lancamentos.filter(l => l.status === 'PAGO').reduce((s, l) => s + Number(l.valor), 0)
   const pendentes = lancamentos.filter(l => l.status === 'PENDENTE').reduce((s, l) => s + Number(l.valor), 0)
   const pagoParcial = lancamentos.filter(l => l.status === 'PENDENTE').reduce((s, l) => s + totalParciais(l), 0)
+  // Recebido/pago inclui a parte já paga dos parciais em aberto (bate com a tela)
+  const totalPago = Math.round((pagoQuitados + pagoParcial) * 100) / 100
   const totalPendentes = Math.round((pendentes - pagoParcial) * 100) / 100
 
   const y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10

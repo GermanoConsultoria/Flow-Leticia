@@ -172,8 +172,14 @@ export default function LancamentosView({ lancamentos: inicial, planoContas, tip
     )
   }, [lancamentos, busca])
 
-  const totalPendente = lancamentos.filter(l => l.status === 'PENDENTE').reduce((s, l) => s + Number(l.valor), 0)
+  const somaParciais = (l: LancamentoComRelacoes) => (l.parciais ?? []).reduce((s, p) => s + Number(p.valor), 0)
+  // Pendente = saldo restante (valor - parciais já pagos). Sem parcial, é o valor cheio.
+  const totalPendente = lancamentos
+    .filter(l => l.status === 'PENDENTE')
+    .reduce((s, l) => s + Math.max(0, Number(l.valor) - somaParciais(l)), 0)
+  // Pago/Recebido = lançamentos quitados + a parte já paga dos parciais em aberto.
   const totalPago = lancamentos.filter(l => l.status === 'PAGO').reduce((s, l) => s + Number(l.valor), 0)
+    + lancamentos.filter(l => l.status === 'PENDENTE').reduce((s, l) => s + somaParciais(l), 0)
 
   async function handlePagar() {
     if (!modalPagar) return
@@ -255,9 +261,7 @@ export default function LancamentosView({ lancamentos: inicial, planoContas, tip
     return new Date(l.dt_vencimento) < new Date(hoje)
   }
 
-  function totalParcial(l: LancamentoComRelacoes) {
-    return (l.parciais ?? []).reduce((s, p) => s + Number(p.valor), 0)
-  }
+  const totalParcial = somaParciais
 
   const labelPeriodo = modoFiltroData === 'MES'
     ? (filtroMes === 'TODOS' ? 'Todos os meses' : new Date(Number(filtroMes.split('-')[0]), Number(filtroMes.split('-')[1]) - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }))

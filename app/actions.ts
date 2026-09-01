@@ -2518,7 +2518,7 @@ export async function getBalancete(dataInicio: string, dataFim: string) {
       status: { not: 'CANCELADO' },
       dt_vencimento: { gte: inicio, lte: fim },
     },
-    include: { plano_contas: true }
+    include: { plano_contas: true, parciais: { select: { valor: true } } }
   })
 
   // Saldo all-time (todos os PAGO, independente de período)
@@ -2527,18 +2527,33 @@ export async function getBalancete(dataInicio: string, dataFim: string) {
     select: { tipo: true, valor: true }
   })
 
+  // Parciais já pagos de lançamentos ainda PENDENTES (contam como realizado)
+  const parciaisPendentes = await prisma.pagamentoParcial.findMany({
+    where: { lancamento: { workspace_id: workspaceId, status: 'PENDENTE' } },
+    select: { valor: true, lancamento: { select: { tipo: true } } }
+  })
+
   const toNumber = (v: unknown) => typeof v === 'object' && v !== null && 'toNumber' in v ? (v as { toNumber: () => number }).toNumber() : Number(v)
+  const somaParciais = (l: { parciais?: { valor: unknown }[] }) => (l.parciais ?? []).reduce((s, p) => s + toNumber(p.valor), 0)
 
   const receitas = noPeriodo.filter(l => l.tipo === 'RECEITA').reduce((s, l) => s + toNumber(l.valor), 0)
   const despesas = noPeriodo.filter(l => l.tipo === 'DESPESA').reduce((s, l) => s + toNumber(l.valor), 0)
   const lucro = receitas - despesas
 
-  const saldoReceitas = todosPagos.filter(l => l.tipo === 'RECEITA').reduce((s, l) => s + toNumber(l.valor), 0)
-  const saldoDespesas = todosPagos.filter(l => l.tipo === 'DESPESA').reduce((s, l) => s + toNumber(l.valor), 0)
+  const parciaisRealizadosReceita = parciaisPendentes.filter(p => p.lancamento.tipo === 'RECEITA').reduce((s, p) => s + toNumber(p.valor), 0)
+  const parciaisRealizadosDespesa = parciaisPendentes.filter(p => p.lancamento.tipo === 'DESPESA').reduce((s, p) => s + toNumber(p.valor), 0)
+
+  const saldoReceitas = todosPagos.filter(l => l.tipo === 'RECEITA').reduce((s, l) => s + toNumber(l.valor), 0) + parciaisRealizadosReceita
+  const saldoDespesas = todosPagos.filter(l => l.tipo === 'DESPESA').reduce((s, l) => s + toNumber(l.valor), 0) + parciaisRealizadosDespesa
   const saldo = saldoReceitas - saldoDespesas
 
-  const a_receber = noPeriodo.filter(l => l.tipo === 'RECEITA' && l.status === 'PENDENTE').reduce((s, l) => s + toNumber(l.valor), 0)
-  const a_pagar = noPeriodo.filter(l => l.tipo === 'DESPESA' && l.status === 'PENDENTE').reduce((s, l) => s + toNumber(l.valor), 0)
+  // A Receber / A Pagar = saldo restante dos PENDENTES (valor - parciais já pagos)
+  const a_receber = noPeriodo
+    .filter(l => l.tipo === 'RECEITA' && l.status === 'PENDENTE')
+    .reduce((s, l) => s + Math.max(0, toNumber(l.valor) - somaParciais(l)), 0)
+  const a_pagar = noPeriodo
+    .filter(l => l.tipo === 'DESPESA' && l.status === 'PENDENTE')
+    .reduce((s, l) => s + Math.max(0, toNumber(l.valor) - somaParciais(l)), 0)
 
   // Agrupamento por conta
   const receitasPorConta = new Map<string, { nome: string; total: number }>()
