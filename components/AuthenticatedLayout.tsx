@@ -8,7 +8,7 @@ import ModalCriarProjeto from '@/components/ModalCriarProjeto'
 import EquipeTopbar from '@/components/EquipeTopbar'
 import { signOut } from 'next-auth/react'
 import { toast } from 'sonner'
-import { Menu, ChevronDown, ChevronRight } from 'lucide-react'
+import { Menu, ChevronDown, ChevronRight, Lock } from 'lucide-react'
 import Link from 'next/link'
 import type { Usuario, EquipeBasica, ProjetoRecente, UsuarioBasico, ProjetoComColunas } from '@/types'
 
@@ -155,6 +155,17 @@ export default function AuthenticatedLayout({ children, usuario, equipeAtual: eq
                         <SidebarLink href="/configuracoes" icon="⚙️" label="Configurações" isOpen={isSidebarOpen} active={pathname?.includes('/configuracoes')} />
                     </div>
                 )}
+                 <div className="pb-1">
+                     <button
+                       onClick={() => toast.info('Funcionalidade em breve.')}
+                       title={!isSidebarOpen ? 'Boleto' : ''}
+                       className={`w-full group flex items-center px-3 py-2 text-sm font-medium rounded-md whitespace-nowrap text-gray-600 cursor-not-allowed opacity-60 ${!isSidebarOpen && 'justify-center'}`}
+                     >
+                        <span className="text-lg">🧾</span>
+                        <span className={`ml-3 transition-opacity duration-200 ${isSidebarOpen ? 'opacity-100' : 'opacity-0 w-0 overflow-hidden'}`}>Boleto</span>
+                        <Lock size={12} className={`ml-auto transition-opacity duration-200 ${isSidebarOpen ? 'opacity-100' : 'opacity-0 w-0 overflow-hidden'}`} />
+                     </button>
+                 </div>
                  <button onClick={() => signOut({ callbackUrl: '/login' })} className={`w-full group flex items-center px-3 py-2 text-sm font-medium rounded-md hover:bg-red-500/10 text-gray-500 hover:text-red-400 whitespace-nowrap transition-colors ${!isSidebarOpen && 'justify-center'}`} title="Sair">
                     <span className="text-lg">🚪</span>
                     <span className={`ml-3 transition-opacity duration-200 ${isSidebarOpen ? 'opacity-100' : 'opacity-0 w-0 overflow-hidden'}`}>Sair</span>
