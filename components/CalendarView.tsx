@@ -15,7 +15,7 @@ interface Props {
   abrirModal: (t: TarefaComRelacoes) => void
   enableNavigation?: boolean
   initialDate?: Date
-  fixedViewMode?: 'SEMANA' | 'MES'
+  fixedViewMode?: 'DIA' | 'SEMANA' | 'MES'
 }
 
 export default function CalendarView({
@@ -29,7 +29,7 @@ export default function CalendarView({
   const router = useRouter()
   const [, startTransition] = useTransition()
   const [dataAtual, setDataAtual] = useState(initialDate || new Date())
-  const [modo, setModo] = useState<'SEMANA' | 'MES'>(fixedViewMode || 'SEMANA')
+  const [modo, setModo] = useState<'DIA' | 'SEMANA' | 'MES'>(fixedViewMode || 'SEMANA')
   const [pdfBlob, setPdfBlob] = useState<Blob | null>(null)
 
   useEffect(() => {
@@ -45,10 +45,12 @@ export default function CalendarView({
     if (modo === 'MES') {
         // --- CORREÇÃO IMPORTANTE MANTIDA ---
         // Fixa dia 1 antes de somar mês para evitar pular Fevereiro (ex: 30 Jan -> 01 Mar)
-        novaData.setDate(1) 
+        novaData.setDate(1)
         novaData.setMonth(novaData.getMonth() + direcao)
-    } else {
+    } else if (modo === 'SEMANA') {
         novaData.setDate(novaData.getDate() + (direcao * 7))
+    } else {
+        novaData.setDate(novaData.getDate() + direcao)
     }
     setDataAtual(novaData)
   }
@@ -91,7 +93,13 @@ export default function CalendarView({
     return dias
   }
 
-  const diasRenderizados = modo === 'MES' ? getDiasDoMes() : getDiasDaSemana()
+  const getDiaUnico = () => {
+    const d = new Date(dataAtual)
+    d.setHours(12, 0, 0, 0)
+    return [d]
+  }
+
+  const diasRenderizados = modo === 'MES' ? getDiasDoMes() : modo === 'SEMANA' ? getDiasDaSemana() : getDiaUnico()
 
   const getTarefasDoDia = (dia: Date) => {
     return tarefas.filter(t => {
@@ -116,11 +124,16 @@ export default function CalendarView({
   const diasValidos = diasRenderizados.filter((d): d is Date => d !== null)
   const tarefasVisiveis = diasValidos.flatMap(getTarefasDoDia)
 
+  const nomeDiaRaw = dataAtual.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })
+  const nomeDia = nomeDiaRaw.charAt(0).toUpperCase() + nomeDiaRaw.slice(1)
+
   const periodoLabel = modo === 'MES'
     ? nomeMes
-    : diasValidos.length > 0
-        ? `Semana de ${diasValidos[0].toLocaleDateString('pt-BR')} a ${diasValidos[diasValidos.length - 1].toLocaleDateString('pt-BR')}`
-        : nomeMes
+    : modo === 'DIA'
+        ? nomeDia
+        : diasValidos.length > 0
+            ? `Semana de ${diasValidos[0].toLocaleDateString('pt-BR')} a ${diasValidos[diasValidos.length - 1].toLocaleDateString('pt-BR')}`
+            : nomeMes
 
   const handleExportarPdf = () => {
     const blob = gerarPdfCalendarioTarefas({ tarefas: tarefasVisiveis, periodoLabel })
@@ -142,7 +155,7 @@ export default function CalendarView({
       {/* HEADER */}
       <div className="flex justify-between items-center p-4 border-b border-border bg-surface flex-shrink-0">
         <div className="flex items-center gap-4">
-            <h2 className="font-bold text-lg text-foreground min-w-[150px] capitalize">{nomeMes}</h2>
+            <h2 className="font-bold text-lg text-foreground min-w-[150px] capitalize">{modo === 'DIA' ? nomeDia : nomeMes}</h2>
             {enableNavigation && (
                 <div className="flex items-center bg-surface-highlight rounded-lg p-0.5 border border-border">
                     <button onClick={() => mudarPeriodo(-1)} className="w-8 h-8 flex items-center justify-center hover:bg-surface rounded-md text-text-muted hover:text-foreground transition-colors">◀</button>
@@ -154,6 +167,7 @@ export default function CalendarView({
         <div className="flex items-center gap-3">
             {!fixedViewMode && (
                 <div className="flex bg-surface-highlight p-1 rounded-lg border border-border">
+                    <button onClick={() => setModo('DIA')} className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${modo === 'DIA' ? 'bg-surface text-indigo-400 shadow-sm' : 'text-text-muted hover:text-foreground'}`}>Dia</button>
                     <button onClick={() => setModo('SEMANA')} className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${modo === 'SEMANA' ? 'bg-surface text-indigo-400 shadow-sm' : 'text-text-muted hover:text-foreground'}`}>Semana</button>
                     <button onClick={() => setModo('MES')} className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${modo === 'MES' ? 'bg-surface text-indigo-400 shadow-sm' : 'text-text-muted hover:text-foreground'}`}>Mês</button>
                 </div>
@@ -185,8 +199,8 @@ export default function CalendarView({
         </>
       )}
 
-      {/* MODO SEMANA */}
-      {modo === 'SEMANA' && (
+      {/* MODO SEMANA / DIA */}
+      {(modo === 'SEMANA' || modo === 'DIA') && (
          <div className="flex h-full overflow-x-auto divide-x divide-border bg-surface custom-scrollbar-dark">
              {diasRenderizados.map((dia, index) => {
                  if (!dia) return null

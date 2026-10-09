@@ -30,7 +30,7 @@ interface Props {
   tituloPagina?: string
   enableCalendarNavigation?: boolean
   initialCalendarDate?: Date
-  calendarViewMode?: 'SEMANA' | 'MES'
+  calendarViewMode?: 'DIA' | 'SEMANA' | 'MES'
   agrupamento?: 'PROJETO' | 'COLUNA'
   esconderFiltroProjeto?: boolean
   usuarioLogadoId: string
