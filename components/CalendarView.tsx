@@ -242,7 +242,7 @@ function CalendarDayCell({ dia, tarefas, onDrop, onClickTask, viewMode }: Calend
     if (viewMode === 'MES') {
         return (
             <div ref={dropRef as unknown as React.LegacyRef<HTMLDivElement>} className={`border-b border-r border-border p-2 flex flex-col transition-colors ${bgClass}`}>
-                <span className={`text-xs font-medium w-6 h-6 flex items-center justify-center rounded-full mb-1 ${isHoje ? 'bg-violet-500 text-white shadow-[0_4px_14px_-4px_rgba(139,92,246,0.9)]' : 'text-text-muted'}`}>{dia.getDate()}</span>
+                <span className={`text-xs font-medium w-6 h-6 flex items-center justify-center rounded-full mb-1 ${isHoje ? 'bg-pink-500 text-white shadow-[0_4px_14px_-4px_rgba(236,72,153,0.9)]' : 'text-text-muted'}`}>{dia.getDate()}</span>
                 <div className="space-y-1 overflow-y-auto custom-scrollbar-thin flex-1 max-h-[120px]">
                     {tarefas.map(t => <DraggableTaskPill key={t.id} tarefa={t} onClick={() => onClickTask(t)} />)}
                 </div>

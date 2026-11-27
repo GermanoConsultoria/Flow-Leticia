@@ -121,7 +121,7 @@ export default async function Home() {
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 lg:gap-3">
                 {projetosRecentes.map(projeto => (
-                  <Link key={projeto.id} href={`/equipe/${projeto.equipe_id}/projeto/${projeto.id}`} className="group flex h-24 lg:h-28 flex-col justify-center rounded-2xl border border-white/[0.07] bg-white/[0.03] p-3 lg:p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-violet-400/30 hover:bg-white/[0.06] hover:shadow-[0_18px_40px_-22px_rgba(139,92,246,0.75)]">
+                  <Link key={projeto.id} href={`/equipe/${projeto.equipe_id}/projeto/${projeto.id}`} className="group flex h-24 lg:h-28 flex-col justify-center rounded-2xl border border-white/[0.07] bg-white/[0.03] p-3 lg:p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-pink-400/30 hover:bg-white/[0.06] hover:shadow-[0_18px_40px_-22px_rgba(236,72,153,0.75)]">
                     <div className="flex items-center gap-2 lg:mb-2">
                       <AvatarProjeto projetoId={projeto.id} imagem={projeto.imagem} nome={projeto.nome} tamanho="w-8 h-8 lg:w-10 lg:h-10" readonly={true} />
                       <h3 className="font-bold text-foreground text-xs lg:text-sm truncate w-full" title={projeto.nome}>{projeto.nome}</h3>

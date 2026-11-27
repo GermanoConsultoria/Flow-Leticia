@@ -254,7 +254,7 @@ export default function AuthenticatedLayout({ children, usuario, equipeAtual: eq
                   onMouseEnter={e => tip?.(e.currentTarget, 'Novo projeto', 'Criar projeto')}
                   onMouseLeave={() => tip?.(null)}
                   aria-label="Novo projeto"
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-violet-500/80 text-white shadow-[0_6px_18px_-6px_rgba(139,92,246,0.9)] transition-colors hover:bg-violet-500"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-pink-500/80 text-white shadow-[0_6px_18px_-6px_rgba(236,72,153,0.9)] transition-colors hover:bg-pink-500"
                 >
                   <Plus size={16} />
                 </button>
@@ -305,9 +305,9 @@ export default function AuthenticatedLayout({ children, usuario, equipeAtual: eq
             >
               {usuario?.imagem ? (
                 // eslint-disable-next-line @next/next/no-img-element -- avatar externo (uploadthing) sem domínio configurado no next/image
-                <img src={usuario.imagem} alt={usuario.nome} className="h-9 w-9 rounded-full object-cover ring-2 ring-violet-400/40" />
+                <img src={usuario.imagem} alt={usuario.nome} className="h-9 w-9 rounded-full object-cover ring-2 ring-pink-400/40" />
               ) : (
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-violet-400 to-fuchsia-600 text-xs font-bold text-white ring-2 ring-violet-400/30">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-pink-400 to-fuchsia-600 text-xs font-bold text-white ring-2 ring-pink-400/30">
                   {iniciais}
                 </div>
               )}
@@ -358,7 +358,7 @@ export default function AuthenticatedLayout({ children, usuario, equipeAtual: eq
           onMouseLeave={() => setDica(null)}
           aria-label={isSidebarOpen ? 'Recolher menu' : 'Expandir menu'}
           title={isSidebarOpen ? 'Recolher (Ctrl/⌘ + B)' : undefined}
-          className="absolute top-1/2 -right-3.5 z-30 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-violet-500/90 text-white shadow-[0_6px_18px_-4px_rgba(139,92,246,0.9)] transition-transform hover:scale-110"
+          className="absolute top-1/2 -right-3.5 z-30 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-pink-500/90 text-white shadow-[0_6px_18px_-4px_rgba(236,72,153,0.9)] transition-transform hover:scale-110"
         >
           {isSidebarOpen ? <ChevronLeft size={15} /> : <ChevronRight size={15} />}
         </button>
@@ -457,7 +457,7 @@ function AtivoPill({ grupo }: { grupo: string }) {
   return (
     <motion.span
       layoutId={`sidebar-ativo-${grupo}`}
-      className="absolute inset-0 rounded-2xl border border-white/10 bg-gradient-to-r from-violet-500/30 to-white/[0.06] shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_8px_24px_-12px_rgba(139,92,246,0.8)]"
+      className="absolute inset-0 rounded-2xl border border-white/10 bg-gradient-to-r from-pink-500/30 via-fuchsia-500/10 to-white/[0.06] shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_8px_24px_-12px_rgba(236,72,153,0.8)]"
       transition={{ type: 'spring', stiffness: 420, damping: 36 }}
     />
   )
@@ -488,7 +488,7 @@ function NavLink({ href, icon: Icon, label, sub, expandida, active, onTip, grupo
 
 function SubLink({ href, label, active }: { href: string; label: string; active: boolean }) {
     return (
-        <Link href={href} className={`block rounded-xl px-3 py-1.5 text-sm whitespace-nowrap transition-colors ${active ? 'bg-white/[0.08] font-medium text-violet-200' : 'text-white/55 hover:bg-white/[0.05] hover:text-white'}`}>
+        <Link href={href} className={`block rounded-xl px-3 py-1.5 text-sm whitespace-nowrap transition-colors ${active ? 'bg-white/[0.08] font-medium text-pink-200' : 'text-white/55 hover:bg-white/[0.05] hover:text-white'}`}>
             {label}
         </Link>
     )

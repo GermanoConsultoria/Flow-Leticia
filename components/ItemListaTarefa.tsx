@@ -40,7 +40,7 @@ export default function ItemListaTarefa({ tarefa, usuarios, projetos, usuarioId 
     <>
       <div 
         onClick={() => setShowModal(true)}
-        className={`group flex items-center justify-between p-4 bg-white/[0.04] border border-border rounded-xl hover:bg-white/[0.07] hover:border-white/15 hover:shadow-[0_16px_40px_-24px_rgba(139,92,246,0.7)] transition-all cursor-pointer ${tarefa.concluida ? 'opacity-60 bg-gray-50' : ''}`}
+        className={`group flex items-center justify-between p-4 bg-white/[0.04] border border-border rounded-xl hover:bg-white/[0.07] hover:border-white/15 hover:shadow-[0_16px_40px_-24px_rgba(236,72,153,0.7)] transition-all cursor-pointer ${tarefa.concluida ? 'opacity-60 bg-gray-50' : ''}`}
       >
         <div className="flex items-center gap-4">
           <input 

@@ -89,7 +89,7 @@ export default function DashboardTarefas({ tarefas, usuarioNome, usuarioId, proj
         <div className="p-5 border-b border-white/[0.07] flex flex-col gap-4 min-h-[105px] justify-center">
             <div className="flex justify-between items-center">
                 <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-violet-400 to-violet-700 text-white flex items-center justify-center text-sm font-bold shadow-[0_4px_14px_-4px_rgba(139,92,246,0.8)]">
+                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-pink-400 to-fuchsia-700 text-white flex items-center justify-center text-sm font-bold shadow-[0_4px_14px_-4px_rgba(236,72,153,0.8)]">
                         {usuarioNome.substring(0,2).toUpperCase()}
                     </div>
                     <h2 className="font-bold text-foreground">Minhas Tarefas</h2>
@@ -106,7 +106,7 @@ export default function DashboardTarefas({ tarefas, usuarioNome, usuarioId, proj
                     className={`rounded-full px-3 py-1.5 transition-all flex items-center gap-2 ${abaAtiva === 'PROXIMAS' ? 'bg-white/[0.12] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]' : 'text-gray-400 hover:text-white'}`}
                 >
                     Próximas
-                    {tarefasProximas.length > 0 && <span className="text-[10px] bg-violet-500/25 text-violet-200 px-1.5 rounded-full tabular-nums">{tarefasProximas.length}</span>}
+                    {tarefasProximas.length > 0 && <span className="text-[10px] bg-pink-500/25 text-pink-200 px-1.5 rounded-full tabular-nums">{tarefasProximas.length}</span>}
                 </button>
                 <button 
                     role="tab"

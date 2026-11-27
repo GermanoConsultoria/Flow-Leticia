@@ -16,12 +16,12 @@ export default function LoginPage() {
       {/* Manchas atmosféricas atrás do card de vidro */}
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
         <motion.div
-          className="absolute -top-32 -left-24 h-[28rem] w-[28rem] rounded-full bg-violet-600/30 blur-[110px]"
+          className="absolute -top-32 -left-24 h-[28rem] w-[28rem] rounded-full bg-fuchsia-600/30 blur-[110px]"
           animate={reduce ? undefined : { x: [0, 40, 0], y: [0, 30, 0] }}
           transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
         />
         <motion.div
-          className="absolute -bottom-40 -right-20 h-[30rem] w-[30rem] rounded-full bg-fuchsia-600/20 blur-[120px]"
+          className="absolute -bottom-40 -right-20 h-[30rem] w-[30rem] rounded-full bg-pink-600/20 blur-[120px]"
           animate={reduce ? undefined : { x: [0, -30, 0], y: [0, -40, 0] }}
           transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
         />
@@ -65,7 +65,7 @@ export default function LoginPage() {
             <div className="relative">
             <Mail size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-white/35" />
             <input
-              className="w-full border border-border rounded-2xl pl-11 pr-4 py-3 text-sm text-white outline-none focus:ring-2 focus:ring-violet-500/60 transition-all placeholder:text-gray-500"
+              className="w-full border border-border rounded-2xl pl-11 pr-4 py-3 text-sm text-white outline-none focus:ring-2 focus:ring-pink-500/60 transition-all placeholder:text-gray-500"
               id="email"
               type="email"
               name="email"
@@ -83,7 +83,7 @@ export default function LoginPage() {
             <div className="relative">
             <Lock size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-white/35" />
             <input
-              className="w-full border border-border rounded-2xl pl-11 pr-4 py-3 text-sm text-white outline-none focus:ring-2 focus:ring-violet-500/60 transition-all placeholder:text-gray-500"
+              className="w-full border border-border rounded-2xl pl-11 pr-4 py-3 text-sm text-white outline-none focus:ring-2 focus:ring-pink-500/60 transition-all placeholder:text-gray-500"
               id="password"
               type="password"
               name="password"
@@ -130,7 +130,7 @@ function LoginButton() {
 
   return (
     <button
-      className="group w-full bg-gradient-to-b from-violet-500 to-violet-600 hover:from-violet-400 hover:to-violet-600 text-white font-semibold py-3.5 rounded-2xl transition-all shadow-[0_12px_30px_-10px_rgba(139,92,246,0.9),inset_0_1px_0_rgba(255,255,255,0.25)] disabled:opacity-70 disabled:cursor-not-allowed flex justify-center items-center gap-2"
+      className="group w-full bg-gradient-to-b from-pink-500 to-fuchsia-600 hover:from-pink-400 hover:to-fuchsia-600 text-white font-semibold py-3.5 rounded-2xl transition-all shadow-[0_12px_30px_-10px_rgba(236,72,153,0.9),inset_0_1px_0_rgba(255,255,255,0.25)] disabled:opacity-70 disabled:cursor-not-allowed flex justify-center items-center gap-2"
       aria-disabled={pending}
       disabled={pending}
     >

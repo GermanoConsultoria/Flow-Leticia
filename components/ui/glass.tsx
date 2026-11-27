@@ -87,7 +87,7 @@ interface StatsCardProps {
 }
 
 export function StatsCard({
-  title, value, icon: Icon, change, hint, tom = 'violet', active, onClick, lift = 5, className, delay = 0, titleAttr, seta = true,
+  title, value, icon: Icon, change, hint, tom = 'pink', active, onClick, lift = 5, className, delay = 0, titleAttr, seta = true,
 }: StatsCardProps) {
   const reduce = useReducedMotion()
   const t = TONS[tom]
@@ -196,7 +196,7 @@ export function GlassTabs<T extends string>({ items, value, onChange, className,
             {Icon && <Icon size={size === 'sm' ? 14 : 16} className="relative" />}
             <span className="relative">{item.label}</span>
             {item.badge !== undefined && item.badge !== null && (
-              <span className="relative rounded-full bg-violet-500/25 px-1.5 text-[10px] font-semibold text-violet-200 tabular-nums">{item.badge}</span>
+              <span className="relative rounded-full bg-pink-500/25 px-1.5 text-[10px] font-semibold text-pink-200 tabular-nums">{item.badge}</span>
             )}
           </button>
         )

@@ -114,14 +114,14 @@ export default function ColunaKanban({
         // Este ref aceita as TAREFAS
         ref={dropTarefa as unknown as React.LegacyRef<HTMLDivElement>}
         className={`min-w-[300px] w-[300px] flex flex-col rounded-2xl border h-full transition-all duration-200 ${
-          isOverTarefa ? 'bg-violet-500/10 border-violet-400/40 shadow-[0_0_0_1px_rgba(167,139,250,0.25),0_20px_50px_-25px_rgba(139,92,246,0.8)]' : 'bg-white/[0.025] border-border'
+          isOverTarefa ? 'bg-pink-500/10 border-pink-400/40 shadow-[0_0_0_1px_rgba(244,114,182,0.25),0_20px_50px_-25px_rgba(236,72,153,0.8)]' : 'bg-white/[0.025] border-border'
         }`}
       >
         {/* CABEÇALHO (Onde pegamos para arrastar a coluna) */}
         <div className="p-3 border-b border-border bg-white/[0.03] rounded-t-2xl flex-shrink-0 cursor-grab active:cursor-grabbing">
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2">
-              <div className={`w-2 h-2 rounded-full ${isUpdating ? 'bg-yellow-400 animate-pulse' : 'bg-violet-400 shadow-[0_0_10px_rgba(167,139,250,0.8)]'}`}></div>
+              <div className={`w-2 h-2 rounded-full ${isUpdating ? 'bg-yellow-400 animate-pulse' : 'bg-pink-400 shadow-[0_0_10px_rgba(244,114,182,0.8)]'}`}></div>
               <h3 className="text-sm font-bold text-gray-300 uppercase tracking-wide truncate max-w-[180px]" title={coluna.nome}>
                 {coluna.nome}
               </h3>

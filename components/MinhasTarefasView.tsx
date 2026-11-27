@@ -249,30 +249,30 @@ export default function MinhasTarefasView({
           <div className="flex flex-col md:flex-row gap-3 w-full xl:w-auto flex-1 flex-wrap">
               <div className="relative flex-1 min-w-[200px]">
                   <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted" />
-                  <input type="text" placeholder="Buscar tarefa..." className="w-full pl-10 pr-4 py-2 border border-border rounded-full focus:ring-2 focus:ring-violet-500/60 outline-none text-sm text-foreground placeholder-text-muted"
+                  <input type="text" placeholder="Buscar tarefa..." className="w-full pl-10 pr-4 py-2 border border-border rounded-full focus:ring-2 focus:ring-pink-500/60 outline-none text-sm text-foreground placeholder-text-muted"
                       value={busca} onChange={(e) => setBusca(e.target.value)} />
               </div>
-              <select className="px-4 py-2 border border-border rounded-full outline-none focus:ring-2 focus:ring-violet-500/60 text-sm text-foreground"
+              <select className="px-4 py-2 border border-border rounded-full outline-none focus:ring-2 focus:ring-pink-500/60 text-sm text-foreground"
                   value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
                   <option value="TODOS">Todas (Status)</option>
                   <option value="PENDENTE">🕒 Pendentes</option>
                   <option value="CONCLUIDA">✅ Concluídas</option>
               </select>
               {!esconderFiltroProjeto && (
-                  <select className="px-4 py-2 border border-border rounded-full outline-none focus:ring-2 focus:ring-violet-500/60 text-sm text-foreground"
+                  <select className="px-4 py-2 border border-border rounded-full outline-none focus:ring-2 focus:ring-pink-500/60 text-sm text-foreground"
                       value={projetoId} onChange={(e) => setProjetoId(e.target.value)}>
                       <option value="">Todos os Projetos</option>
                       {listaProjetos.map(p => (<option key={p.id} value={p.id}>{p.nome}</option>))}
                   </select>
               )}
               {usuarios.length > 0 && (
-                  <select className="px-4 py-2 border border-border rounded-full outline-none focus:ring-2 focus:ring-violet-500/60 text-sm text-foreground"
+                  <select className="px-4 py-2 border border-border rounded-full outline-none focus:ring-2 focus:ring-pink-500/60 text-sm text-foreground"
                       value={usuarioId} onChange={(e) => setUsuarioId(e.target.value)}>
                       <option value="">Todos Responsáveis</option>
                       {usuarios.map(u => (<option key={u.id} value={u.id}>{u.nome}</option>))}
                   </select>
               )}
-              <select className="px-4 py-2 border border-border rounded-full outline-none focus:ring-2 focus:ring-violet-500/60 text-sm text-foreground"
+              <select className="px-4 py-2 border border-border rounded-full outline-none focus:ring-2 focus:ring-pink-500/60 text-sm text-foreground"
                   value={prioridadeFilter} onChange={(e) => setPrioridadeFilter(e.target.value)}>
                   <option value="">Todas Prioridades</option>
                   <option value="ALTA">Alta</option>
@@ -328,7 +328,7 @@ export default function MinhasTarefasView({
                                             {t.prioridade?.nome || 'Normal'}
                                         </span>
                                       </td>
-                                      <td className="p-4 text-center"><button onClick={() => setSelectedTarefa(t)} className="rounded-full px-3 py-1 text-violet-300 hover:bg-violet-500/15 hover:text-violet-200 text-sm font-medium transition-colors">Abrir</button></td>
+                                      <td className="p-4 text-center"><button onClick={() => setSelectedTarefa(t)} className="rounded-full px-3 py-1 text-pink-300 hover:bg-pink-500/15 hover:text-pink-200 text-sm font-medium transition-colors">Abrir</button></td>
                                   </tr>
                               ))}
                           </tbody>
@@ -613,8 +613,8 @@ function KanbanColumn({
             ref={ref} 
             className={`w-80 flex-shrink-0 flex flex-col bg-white/[0.025] rounded-2xl border max-h-full transition-all duration-200
             ${isDraggingColumn ? 'opacity-50 border-dashed border-gray-400' : 'opacity-100'} 
-            ${isTarget ? 'ring-2 ring-violet-400/60 border-violet-400/50 bg-violet-500/10 shadow-[0_0_40px_-12px_rgba(139,92,246,0.7)]' : 'border-white/[0.07]'}
-            ${isOverTask ? 'bg-violet-500/10 border-violet-400/40 shadow-[0_0_40px_-12px_rgba(139,92,246,0.7)]' : ''} 
+            ${isTarget ? 'ring-2 ring-pink-400/60 border-pink-400/50 bg-pink-500/10 shadow-[0_0_40px_-12px_rgba(236,72,153,0.7)]' : 'border-white/[0.07]'}
+            ${isOverTask ? 'bg-pink-500/10 border-pink-400/40 shadow-[0_0_40px_-12px_rgba(236,72,153,0.7)]' : ''} 
             ${isWarning ? 'bg-red-500/10 border-red-500/20' : ''}
             `}
         >
@@ -779,7 +779,7 @@ function DraggableKanbanCard({ tarefa, index, moveCard, saveOrder, onCheck, onOp
 
     return (
         <div ref={ref as unknown as React.LegacyRef<HTMLDivElement>} onClick={() => onOpen(tarefa)}
-            className={`bg-surface p-3 rounded-2xl border border-border shadow-[0_1px_0_rgba(255,255,255,0.05)_inset] hover:bg-white/[0.07] hover:border-white/15 hover:shadow-[0_18px_40px_-22px_rgba(139,92,246,0.75)] transition-all duration-200 cursor-grab active:cursor-grabbing group relative ${isPending ? 'opacity-50' : ''} ${tarefa.concluida ? 'opacity-60 bg-surface-highlight/20' : ''} ${isDragging ? 'opacity-30' : ''}`}>
+            className={`bg-surface p-3 rounded-2xl border border-border shadow-[0_1px_0_rgba(255,255,255,0.05)_inset] hover:bg-white/[0.07] hover:border-white/15 hover:shadow-[0_18px_40px_-22px_rgba(236,72,153,0.75)] transition-all duration-200 cursor-grab active:cursor-grabbing group relative ${isPending ? 'opacity-50' : ''} ${tarefa.concluida ? 'opacity-60 bg-surface-highlight/20' : ''} ${isDragging ? 'opacity-30' : ''}`}>
             
             <div className={`absolute left-0 top-2 bottom-2 w-1 rounded-full ${tarefa.prioridade_id === 3 ? 'bg-red-500' : (tarefa.prioridade_id === 2 ? 'bg-orange-500' : 'bg-green-500')}`}></div>
             

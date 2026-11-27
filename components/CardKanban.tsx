@@ -55,7 +55,7 @@ export default function CardKanban({ tarefa, usuarios, projetos, usuarioId }: Ca
       <div
         ref={dragRef as unknown as React.LegacyRef<HTMLDivElement>}
         onClick={() => setIsModalOpen(true)}
-        className={`bg-surface p-3 rounded-2xl border border-border cursor-pointer shadow-[0_1px_0_rgba(255,255,255,0.05)_inset] hover:bg-white/[0.07] hover:border-white/15 hover:shadow-[0_18px_40px_-22px_rgba(139,92,246,0.75)] transition-all duration-200 group relative ${isDragging ? 'opacity-50' : 'opacity-100'} ${tarefa.concluida ? 'bg-surface/50' : ''}`}
+        className={`bg-surface p-3 rounded-2xl border border-border cursor-pointer shadow-[0_1px_0_rgba(255,255,255,0.05)_inset] hover:bg-white/[0.07] hover:border-white/15 hover:shadow-[0_18px_40px_-22px_rgba(236,72,153,0.75)] transition-all duration-200 group relative ${isDragging ? 'opacity-50' : 'opacity-100'} ${tarefa.concluida ? 'bg-surface/50' : ''}`}
       >
         <div className="flex justify-between items-start mb-1">
           <div className="flex items-center gap-1">
@@ -83,7 +83,7 @@ export default function CardKanban({ tarefa, usuarios, projetos, usuarioId }: Ca
         {/* --- NOME DO PROJETO --- */}
         {tarefa.projeto && (
            <div className="mb-1">
-             <span className="text-[10px] font-semibold text-violet-300 uppercase tracking-wide truncate block">
+             <span className="text-[10px] font-semibold text-pink-300 uppercase tracking-wide truncate block">
                {tarefa.projeto.nome}
              </span>
            </div>

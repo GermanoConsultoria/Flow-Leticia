@@ -74,11 +74,11 @@ export default function EquipeTopbar({ equipeAtual, minhasEquipes, botaoMenu, us
         {isGlobalHome ? (
             // --- VISÃO GLOBAL (Sem Seletor) ---
             <div className="flex items-center gap-2.5 rounded-full border border-white/[0.08] bg-white/[0.04] py-1.5 pl-1.5 pr-4 cursor-default select-none">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full border border-violet-400/25 bg-violet-500/15 text-violet-300">
+              <div className="flex h-8 w-8 items-center justify-center rounded-full border border-pink-400/25 bg-pink-500/15 text-pink-300">
                  <Globe size={16} />
               </div>
               <div className="text-left hidden md:block">
-                 <p className="text-[9px] text-violet-300 font-bold uppercase tracking-wider leading-none mb-0.5">Workspace</p>
+                 <p className="text-[9px] text-pink-300 font-bold uppercase tracking-wider leading-none mb-0.5">Workspace</p>
                  <p className="text-sm font-bold text-foreground leading-none">Visão Global</p>
               </div>
             </div>
@@ -86,7 +86,7 @@ export default function EquipeTopbar({ equipeAtual, minhasEquipes, botaoMenu, us
             // --- SELETOR DE EQUIPE (Aparece apenas dentro dos módulos) ---
             <div className="relative" ref={menuRef}>
                <button onClick={() => setMenuEquipeOpen(!menuEquipeOpen)} aria-expanded={menuEquipeOpen} className="flex items-center gap-2.5 rounded-full border border-white/[0.08] bg-white/[0.04] py-1.5 pl-1.5 pr-3 transition-colors hover:bg-white/[0.08]">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-violet-400 to-violet-700 text-xs font-bold text-white shadow-[0_4px_14px_-4px_rgba(139,92,246,0.8)]">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-pink-400 to-fuchsia-700 text-xs font-bold text-white shadow-[0_4px_14px_-4px_rgba(236,72,153,0.8)]">
                      {equipeAtual?.nome?.substring(0, 2).toUpperCase() || '?'}
                   </div>
                   <div className="text-left hidden md:block">
@@ -116,13 +116,13 @@ export default function EquipeTopbar({ equipeAtual, minhasEquipes, botaoMenu, us
                                  const currentContext = pathname.split('/').slice(3).join('/') || 'projetos'
                                  router.push(`/equipe/${eq.id}/${currentContext}`)
                               }}
-                              className={`w-full flex items-center gap-3 rounded-xl p-2 text-left transition-colors ${eq.id === equipeAtual?.id ? 'border border-violet-400/25 bg-violet-500/15' : 'border border-transparent hover:bg-white/[0.06]'}`}
+                              className={`w-full flex items-center gap-3 rounded-xl p-2 text-left transition-colors ${eq.id === equipeAtual?.id ? 'border border-pink-400/25 bg-pink-500/15' : 'border border-transparent hover:bg-white/[0.06]'}`}
                            >
-                              <div className={`flex h-7 w-7 items-center justify-center rounded-lg text-xs font-bold ${eq.id === equipeAtual?.id ? 'bg-violet-500 text-white' : 'border border-white/10 bg-white/[0.06] text-white/60'}`}>
+                              <div className={`flex h-7 w-7 items-center justify-center rounded-lg text-xs font-bold ${eq.id === equipeAtual?.id ? 'bg-pink-500 text-white' : 'border border-white/10 bg-white/[0.06] text-white/60'}`}>
                                  {eq.nome.substring(0, 2).toUpperCase()}
                               </div>
-                              <span className={`flex-1 truncate text-sm ${eq.id === equipeAtual?.id ? 'font-semibold text-violet-200' : 'font-medium text-foreground'}`}>{eq.nome}</span>
-                              {eq.id === equipeAtual?.id && <Check size={14} className="text-violet-300" />}
+                              <span className={`flex-1 truncate text-sm ${eq.id === equipeAtual?.id ? 'font-semibold text-pink-200' : 'font-medium text-foreground'}`}>{eq.nome}</span>
+                              {eq.id === equipeAtual?.id && <Check size={14} className="text-pink-300" />}
                            </button>
                         ))}
                      </div>
@@ -137,7 +137,7 @@ export default function EquipeTopbar({ equipeAtual, minhasEquipes, botaoMenu, us
       <div className="ml-4 hidden max-w-md flex-1 lg:block">
          <div className="relative">
             <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" />
-            <input type="text" placeholder="Buscar tarefas ou projetos..." className="w-full rounded-full border border-border py-2 pl-10 pr-4 text-sm text-foreground outline-none transition-all placeholder:text-gray-500 focus:ring-2 focus:ring-violet-500/60" />
+            <input type="text" placeholder="Buscar tarefas ou projetos..." className="w-full rounded-full border border-border py-2 pl-10 pr-4 text-sm text-foreground outline-none transition-all placeholder:text-gray-500 focus:ring-2 focus:ring-pink-500/60" />
          </div>
       </div>
 

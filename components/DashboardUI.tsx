@@ -146,34 +146,34 @@ export default function DashboardUI({
       <div className="glass-card rounded-2xl p-4 flex flex-wrap gap-4 items-end">
           <div>
               <label className="block text-[11px] font-semibold text-text-muted uppercase tracking-wider mb-1 ml-1">Início</label>
-              <input type="date" value={filtros.inicio} onChange={e => setFiltros(prev => ({ ...prev, inicio: e.target.value }))} className="border border-border rounded-full px-4 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-violet-500/60 scheme-dark tabular-nums"/>
+              <input type="date" value={filtros.inicio} onChange={e => setFiltros(prev => ({ ...prev, inicio: e.target.value }))} className="border border-border rounded-full px-4 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-pink-500/60 scheme-dark tabular-nums"/>
           </div>
           <div>
               <label className="block text-[11px] font-semibold text-text-muted uppercase tracking-wider mb-1 ml-1">Fim</label>
-              <input type="date" value={filtros.fim} onChange={e => setFiltros(prev => ({ ...prev, fim: e.target.value }))} className="border border-border rounded-full px-4 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-violet-500/60 scheme-dark tabular-nums"/>
+              <input type="date" value={filtros.fim} onChange={e => setFiltros(prev => ({ ...prev, fim: e.target.value }))} className="border border-border rounded-full px-4 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-pink-500/60 scheme-dark tabular-nums"/>
           </div>
           <div className="min-w-[150px]">
               <label className="block text-[11px] font-semibold text-text-muted uppercase tracking-wider mb-1 ml-1">Projeto</label>
-              <select value={filtros.projetoId} onChange={e => setFiltros(prev => ({ ...prev, projetoId: e.target.value }))} className="w-full border border-border rounded-full px-4 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-violet-500/60">
+              <select value={filtros.projetoId} onChange={e => setFiltros(prev => ({ ...prev, projetoId: e.target.value }))} className="w-full border border-border rounded-full px-4 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-pink-500/60">
                   <option value="">Todos os Projetos</option>
                   {listaProjetos.map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}
               </select>
           </div>
           <div className="min-w-[150px]">
               <label className="block text-[11px] font-semibold text-text-muted uppercase tracking-wider mb-1 ml-1">Usuário</label>
-              <select value={filtros.usuarioId} onChange={e => setFiltros(prev => ({ ...prev, usuarioId: e.target.value }))} className="w-full border border-border rounded-full px-4 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-violet-500/60">
+              <select value={filtros.usuarioId} onChange={e => setFiltros(prev => ({ ...prev, usuarioId: e.target.value }))} className="w-full border border-border rounded-full px-4 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-pink-500/60">
                   <option value="">Todos os Usuários</option>
                   {listaUsuarios.map(u => <option key={u.id} value={u.id}>{u.nome}</option>)}
               </select>
           </div>
-          <button onClick={aplicarFiltro} disabled={carregando} className="bg-violet-500 hover:bg-violet-400 text-white px-5 py-2 rounded-full text-sm font-medium flex items-center gap-2 transition-colors h-[38px] shadow-[0_8px_24px_-10px_rgba(139,92,246,0.9)] disabled:opacity-70">
+          <button onClick={aplicarFiltro} disabled={carregando} className="bg-pink-500 hover:bg-pink-400 text-white px-5 py-2 rounded-full text-sm font-medium flex items-center gap-2 transition-colors h-[38px] shadow-[0_8px_24px_-10px_rgba(236,72,153,0.9)] disabled:opacity-70">
               <Filter size={16} /> {carregando ? 'Filtrando…' : 'Filtrar'}
           </button>
       </div>
 
       {/* KPI CARDS */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-          <CardKPI titulo="Total Tarefas" valor={resumoGeral.total} icon={LayoutDashboard} cor="violet" delay={0} />
+          <CardKPI titulo="Total Tarefas" valor={resumoGeral.total} icon={LayoutDashboard} cor="pink" delay={0} />
           <CardKPI titulo="Concluídas" valor={resumoGeral.concluidas} sub={`${resumoGeral.taxaConclusao}%`} icon={Users} cor="emerald" delay={0.04} />
           <CardKPI titulo="Atrasadas" valor={resumoGeral.atrasadas} sub={`${resumoGeral.taxaAtraso}%`} icon={AlertTriangle} cor="red" delay={0.08} />
           <CardKPI titulo="Pendentes" valor={resumoGeral.pendentes} sub={`${resumoGeral.taxaPendente}%`} icon={Clock} cor="indigo" delay={0.12} />
@@ -209,10 +209,10 @@ export default function DashboardUI({
                     })
                   }}
                   aria-pressed={isAtivo}
-                  className={`glass-card text-left p-4 rounded-2xl transition-all duration-200 hover:-translate-y-0.5 ${isAtivo ? 'ring-2 ring-violet-400/60' : 'hover:border-violet-400/30 hover:shadow-[0_18px_40px_-22px_rgba(139,92,246,0.75)]'}`}
+                  className={`glass-card text-left p-4 rounded-2xl transition-all duration-200 hover:-translate-y-0.5 ${isAtivo ? 'ring-2 ring-pink-400/60' : 'hover:border-pink-400/30 hover:shadow-[0_18px_40px_-22px_rgba(236,72,153,0.75)]'}`}
                 >
                   <div className="flex items-center gap-2 mb-3">
-                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${isAtivo ? 'bg-gradient-to-br from-violet-400 to-violet-700 text-white' : 'bg-violet-500/15 text-violet-300 border border-violet-400/20'}`}>
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${isAtivo ? 'bg-gradient-to-br from-pink-400 to-fuchsia-700 text-white' : 'bg-pink-500/15 text-pink-300 border border-pink-400/20'}`}>
                       {u.nome.substring(0, 2).toUpperCase()}
                     </div>
                     <span className="text-sm font-bold text-foreground truncate leading-tight" title={u.nome}>{u.nome}</span>
@@ -257,7 +257,7 @@ export default function DashboardUI({
           {abaAtiva === 'TAREFAS' && (
              <div className="flex flex-col gap-4">
                 <div className="glass-card flex flex-wrap justify-between items-center gap-4 p-4 rounded-2xl">
-                    <select value={relatorioTarefas} onChange={e => setRelatorioTarefas(e.target.value)} className="border border-border rounded-full px-4 py-2 text-sm font-bold text-foreground outline-none focus:ring-2 focus:ring-violet-500/60 min-w-[250px]">
+                    <select value={relatorioTarefas} onChange={e => setRelatorioTarefas(e.target.value)} className="border border-border rounded-full px-4 py-2 text-sm font-bold text-foreground outline-none focus:ring-2 focus:ring-pink-500/60 min-w-[250px]">
                         <option value="PRODUTIVIDADE">Tarefas Concluidas por Usuário</option>
                         <option value="ATRASOS">Tarefas Atrasadas por Usuário</option>
                     </select>
@@ -290,7 +290,7 @@ export default function DashboardUI({
           {abaAtiva === 'PROJETOS' && (
               <div className="flex flex-col gap-4">
                   <div className="glass-card flex flex-wrap justify-between items-center gap-4 p-4 rounded-2xl">
-                    <select value={relatorioProjetos} onChange={e => setRelatorioProjetos(e.target.value)} className="border border-border rounded-full px-4 py-2 text-sm font-bold text-foreground outline-none focus:ring-2 focus:ring-violet-500/60 min-w-[250px]">
+                    <select value={relatorioProjetos} onChange={e => setRelatorioProjetos(e.target.value)} className="border border-border rounded-full px-4 py-2 text-sm font-bold text-foreground outline-none focus:ring-2 focus:ring-pink-500/60 min-w-[250px]">
                         <option value="STATUS_GERAL">Status Geral (Total)</option>
                         <option value="ETAPAS">Volume por Etapa</option>
                         <option value="VOLATILIDADE">Reagendamentos</option>
@@ -328,7 +328,7 @@ export default function DashboardUI({
           {/* ABA SPRINT */}
           {abaAtiva === 'SPRINT' && (
               <div className="glass-card flex flex-col items-center justify-center py-12 text-center rounded-2xl border-dashed">
-                  <div className="bg-violet-500/15 border border-violet-400/20 p-4 rounded-full mb-4"><History className="w-8 h-8 text-violet-300" /></div>
+                  <div className="bg-pink-500/15 border border-pink-400/20 p-4 rounded-full mb-4"><History className="w-8 h-8 text-pink-300" /></div>
                   <h3 className="text-lg font-bold text-foreground">Relatório de Sprint</h3>
                   <p className="text-gray-500 max-w-md">Em breve.</p>
               </div>
@@ -476,7 +476,7 @@ function GraficoCarregando() {
     )
 }
 
-type CorKPI = Extract<Tom, 'violet' | 'indigo' | 'emerald' | 'red' | 'amber'>
+type CorKPI = Extract<Tom, 'pink' | 'violet' | 'indigo' | 'emerald' | 'red' | 'amber'>
 
 interface CardKPIProps {
   titulo: string
