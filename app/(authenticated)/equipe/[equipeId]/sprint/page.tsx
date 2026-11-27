@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import Link from 'next/link'
 import MinhasTarefasView from '@/components/MinhasTarefasView'
-import { auth } from '@/auth'
+import { getSessao, buscarUsuarioPorEmail } from '@/lib/sessao'
 import { hojeNoFusoBrasil } from '@/lib/date'
 import type { TarefaComRelacoes, ProjetoComColunas } from '@/types'
 
@@ -18,10 +18,10 @@ export default async function SprintPage(props: {
   const { equipeId } = await props.params
   const { view = 'semana' } = await props.searchParams
 
-  const session = await auth()
+  const session = await getSessao()
   let usuarioId = ''
   if (session?.user?.email) {
-    const user = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+    const user = await buscarUsuarioPorEmail(session.user.email)
     if (user) usuarioId = user.id
   }
 
@@ -83,12 +83,12 @@ export default async function SprintPage(props: {
         <div>
           <h1 className="text-lg lg:text-2xl font-bold text-foreground">Sprint da Equipe</h1>
           <p className="text-gray-500 text-[10px] lg:text-xs mt-0.5">
-            <strong className="text-indigo-600 capitalize">{view}</strong>
+            <strong className="text-indigo-400 capitalize">{view}</strong>
             <span className="ml-2 text-gray-400">({labelIntervalo})</span>
           </p>
         </div>
 
-        <div className="bg-surface border border-border p-0.5 rounded flex shadow-sm">
+        <div className="bg-surface border border-border p-0.5 rounded flex shadow-[var(--shadow-glass)]">
           <Link
             href="?view=semana"
             className={`px-3 py-1 text-xs font-medium rounded transition-all ${
@@ -108,7 +108,7 @@ export default async function SprintPage(props: {
         </div>
       </header>
 
-      <div className="flex-1 min-h-0 border border-border rounded-lg bg-surface shadow-sm overflow-hidden">
+      <div className="flex-1 min-h-0 border border-border rounded-lg bg-surface shadow-[var(--shadow-glass)] overflow-hidden">
         <MinhasTarefasView
           tarefasIniciais={tarefas as unknown as TarefaComRelacoes[]}
           listaProjetos={projetos as unknown as ProjetoComColunas[]}

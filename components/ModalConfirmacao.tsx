@@ -28,7 +28,7 @@ export default function ModalConfirmacao({
       />
 
       {/* A "Telinha" */}
-      <div className="relative bg-surface w-full max-w-sm rounded-xl border border-border shadow-2xl p-6 animate-in zoom-in-95 duration-200">
+      <div className="relative bg-surface w-full max-w-sm rounded-2xl border border-border shadow-2xl p-6 animate-in zoom-in-95 duration-200">
         
         {/* Ícone de Alerta */}
         <div className="flex flex-col items-center text-center">

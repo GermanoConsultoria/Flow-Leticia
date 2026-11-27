@@ -1,15 +1,15 @@
 import { prisma } from '@/lib/prisma'
-import { auth } from '@/auth'
+import { getSessao, buscarUsuarioPorEmail } from '@/lib/sessao'
 import { redirect } from 'next/navigation'
 import PlanoContasView from '@/components/financeiro/PlanoContasView'
 
 export const dynamic = 'force-dynamic'
 
 export default async function PlanoContasPage() {
-  const session = await auth()
+  const session = await getSessao()
   if (!session?.user?.email) redirect('/login')
 
-  const usuario = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+  const usuario = await buscarUsuarioPorEmail(session.user.email)
   if (!usuario) redirect('/login')
 
   const contas = await prisma.planoContas.findMany({

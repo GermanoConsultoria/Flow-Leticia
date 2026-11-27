@@ -99,10 +99,10 @@ export default function NotificacoesView({ notificacoes: inicial, usuarioId, usu
       </div>
 
       {/* Lista */}
-      <div className="bg-surface border border-border rounded-xl overflow-hidden">
+      <div className="bg-surface border border-border rounded-2xl overflow-hidden">
         {listafiltrada.length === 0 ? (
           <div className="py-16 text-center">
-            <Bell size={32} className="text-gray-600 mx-auto mb-3" />
+            <Bell size={32} className="text-gray-400 mx-auto mb-3" />
             <p className="text-gray-500 text-sm">Nenhuma notificação</p>
           </div>
         ) : (

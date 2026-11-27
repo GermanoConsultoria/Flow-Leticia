@@ -1,4 +1,4 @@
-import { auth } from '@/auth'
+import { getSessao } from '@/lib/sessao'
 import { prisma } from '@/lib/prisma'
 import { redirect } from 'next/navigation'
 
@@ -10,7 +10,7 @@ export default async function EquipeLayout({
   params: Promise<{ equipeId: string }>
 }) {
   const { equipeId } = await params
-  const session = await auth()
+  const session = await getSessao()
   if (!session?.user?.email) redirect('/login')
 
   const membership = await prisma.equipeUsuario.findFirst({

@@ -113,16 +113,16 @@ export default function ColunaKanban({
       <div 
         // Este ref aceita as TAREFAS
         ref={dropTarefa as unknown as React.LegacyRef<HTMLDivElement>}
-        className={`min-w-[300px] w-[300px] flex flex-col rounded-xl border h-full transition-colors ${
-          isOverTarefa ? 'bg-indigo-50 border-indigo-300 shadow-inner' : 'bg-surface/50 border-border/60'
+        className={`min-w-[300px] w-[300px] flex flex-col rounded-2xl border h-full transition-all duration-200 ${
+          isOverTarefa ? 'bg-violet-500/10 border-violet-400/40 shadow-[0_0_0_1px_rgba(167,139,250,0.25),0_20px_50px_-25px_rgba(139,92,246,0.8)]' : 'bg-white/[0.025] border-border'
         }`}
       >
         {/* CABEÇALHO (Onde pegamos para arrastar a coluna) */}
-        <div className="p-3 border-b border-gray-100 bg-surface/50 rounded-t-xl backdrop-blur-sm flex-shrink-0 cursor-grab active:cursor-grabbing">
+        <div className="p-3 border-b border-border bg-white/[0.03] rounded-t-2xl flex-shrink-0 cursor-grab active:cursor-grabbing">
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2">
-              <div className={`w-2 h-2 rounded-full ${isUpdating ? 'bg-yellow-400 animate-pulse' : 'bg-indigo-500'}`}></div>
-              <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wide truncate max-w-[180px]" title={coluna.nome}>
+              <div className={`w-2 h-2 rounded-full ${isUpdating ? 'bg-yellow-400 animate-pulse' : 'bg-violet-400 shadow-[0_0_10px_rgba(167,139,250,0.8)]'}`}></div>
+              <h3 className="text-sm font-bold text-gray-300 uppercase tracking-wide truncate max-w-[180px]" title={coluna.nome}>
                 {coluna.nome}
               </h3>
             </div>

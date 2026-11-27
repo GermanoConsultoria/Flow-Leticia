@@ -21,7 +21,7 @@ export default function ModalConclusao({ tarefaId, isOpen, onClose, onConfirm, i
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-      <div className="bg-surface rounded-xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
+      <div className="bg-surface rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
         <div className="p-6">
           <h3 className="text-lg font-bold text-foreground mb-2">Concluir Tarefa</h3>
           <p className="text-sm text-gray-500 mb-4">
@@ -42,7 +42,7 @@ export default function ModalConclusao({ tarefaId, isOpen, onClose, onConfirm, i
              ${anexosEnviados > 0 ? 'bg-green-50 border-green-500' : 'bg-gray-50 border-gray-300'}
           `}>
              <div className="flex flex-col">
-                <span className={`text-sm font-medium ${anexosEnviados > 0 ? 'text-green-700' : 'text-gray-600'}`}>
+                <span className={`text-sm font-medium ${anexosEnviados > 0 ? 'text-green-300' : 'text-gray-400'}`}>
                     {anexosEnviados > 0 ? `${anexosEnviados} arquivo${anexosEnviados > 1 ? 's' : ''} anexado${anexosEnviados > 1 ? 's' : ''}` : 'Anexar comprovante'}
                 </span>
                 <span className="text-[10px] text-gray-400">

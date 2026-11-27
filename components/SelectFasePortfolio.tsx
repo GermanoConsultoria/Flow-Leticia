@@ -41,7 +41,7 @@ export default function SelectFasePortfolio({ projetoId, equipeId, faseAtual, op
         onChange={handleChange}
         disabled={isPending}
         className={`bg-transparent border border-border rounded px-2 py-1 text-[11px] font-bold outline-none transition-all cursor-pointer hover:bg-surface-highlight
-          ${isPending ? 'opacity-50' : 'text-indigo-600'}
+          ${isPending ? 'opacity-50' : 'text-indigo-400'}
         `}
       >
         <option value="">Sem Fase</option>

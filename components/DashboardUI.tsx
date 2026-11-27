@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useTransition, useId } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { 
   BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, 
@@ -9,8 +9,9 @@ import {
 import { 
   LayoutDashboard, Users, AlertTriangle, History, Filter, 
   BarChart3, LineChart as IconLine, PieChart as IconPie, CheckCircle2, 
-  Clock
+  Clock, Rocket, Layers
 } from 'lucide-react'
+import { StatsCard, GlassTabs, FadeSwap, Skeleton, chartTheme, type Tom } from './ui/glass'
 
 const COLOR_CONCLUIDA = '#10b981' 
 const COLOR_PENDENTE = '#6366f1'  
@@ -98,6 +99,9 @@ export default function DashboardUI({
 
   const router = useRouter()
   const searchParams = useSearchParams()
+  // Navegação dos filtros em transição: mostra o esqueleto sobre os gráficos enquanto o
+  // servidor recalcula os dados (antes a tela ficava parada, sem retorno visual).
+  const [carregando, iniciarTransicao] = useTransition()
 
   const getValorInicial = (chave: string) => {
       const valorUrl = searchParams.get(chave)
@@ -130,48 +134,50 @@ export default function DashboardUI({
       if (filtros.fim) params.set('fim', filtros.fim)
       if (filtros.projetoId) params.set('projetoId', filtros.projetoId)
       if (filtros.usuarioId) params.set('usuarioId', filtros.usuarioId)
-      router.push(`/equipe/${equipeId}/dashboards?${params.toString()}`)
-      router.refresh()
+      iniciarTransicao(() => {
+          router.push(`/equipe/${equipeId}/dashboards?${params.toString()}`)
+          router.refresh()
+      })
   }
 
   return (
     <div className="space-y-6">
       {/* BARRA DE FILTROS */}
-      <div className="bg-surface border border-border rounded-xl p-4 flex flex-wrap gap-4 items-end shadow-sm">
+      <div className="glass-card rounded-2xl p-4 flex flex-wrap gap-4 items-end">
           <div>
-              <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Início</label>
-              <input type="date" value={filtros.inicio} onChange={e => setFiltros(prev => ({ ...prev, inicio: e.target.value }))} className="bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-indigo-500 scheme-dark"/>
+              <label className="block text-[11px] font-semibold text-text-muted uppercase tracking-wider mb-1 ml-1">Início</label>
+              <input type="date" value={filtros.inicio} onChange={e => setFiltros(prev => ({ ...prev, inicio: e.target.value }))} className="border border-border rounded-full px-4 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-violet-500/60 scheme-dark tabular-nums"/>
           </div>
           <div>
-              <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Fim</label>
-              <input type="date" value={filtros.fim} onChange={e => setFiltros(prev => ({ ...prev, fim: e.target.value }))} className="bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-indigo-500 scheme-dark"/>
+              <label className="block text-[11px] font-semibold text-text-muted uppercase tracking-wider mb-1 ml-1">Fim</label>
+              <input type="date" value={filtros.fim} onChange={e => setFiltros(prev => ({ ...prev, fim: e.target.value }))} className="border border-border rounded-full px-4 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-violet-500/60 scheme-dark tabular-nums"/>
           </div>
           <div className="min-w-[150px]">
-              <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Projeto</label>
-              <select value={filtros.projetoId} onChange={e => setFiltros(prev => ({ ...prev, projetoId: e.target.value }))} className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-indigo-500">
+              <label className="block text-[11px] font-semibold text-text-muted uppercase tracking-wider mb-1 ml-1">Projeto</label>
+              <select value={filtros.projetoId} onChange={e => setFiltros(prev => ({ ...prev, projetoId: e.target.value }))} className="w-full border border-border rounded-full px-4 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-violet-500/60">
                   <option value="">Todos os Projetos</option>
                   {listaProjetos.map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}
               </select>
           </div>
           <div className="min-w-[150px]">
-              <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Usuário</label>
-              <select value={filtros.usuarioId} onChange={e => setFiltros(prev => ({ ...prev, usuarioId: e.target.value }))} className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-indigo-500">
+              <label className="block text-[11px] font-semibold text-text-muted uppercase tracking-wider mb-1 ml-1">Usuário</label>
+              <select value={filtros.usuarioId} onChange={e => setFiltros(prev => ({ ...prev, usuarioId: e.target.value }))} className="w-full border border-border rounded-full px-4 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-violet-500/60">
                   <option value="">Todos os Usuários</option>
                   {listaUsuarios.map(u => <option key={u.id} value={u.id}>{u.nome}</option>)}
               </select>
           </div>
-          <button onClick={aplicarFiltro} className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition-colors h-[38px]">
-              <Filter size={16} /> Filtrar
+          <button onClick={aplicarFiltro} disabled={carregando} className="bg-violet-500 hover:bg-violet-400 text-white px-5 py-2 rounded-full text-sm font-medium flex items-center gap-2 transition-colors h-[38px] shadow-[0_8px_24px_-10px_rgba(139,92,246,0.9)] disabled:opacity-70">
+              <Filter size={16} /> {carregando ? 'Filtrando…' : 'Filtrar'}
           </button>
       </div>
 
       {/* KPI CARDS */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-          <CardKPI titulo="Total Tarefas" valor={resumoGeral.total} icon={<LayoutDashboard size={20}/>} cor="indigo" />
-          <CardKPI titulo="Concluídas" valor={resumoGeral.concluidas} sub={`${resumoGeral.taxaConclusao}%`} icon={<Users size={20}/>} cor="emerald" />
-          <CardKPI titulo="Atrasadas" valor={resumoGeral.atrasadas} sub={`${resumoGeral.taxaAtraso}%`} icon={<AlertTriangle size={20}/>} cor="red" />
-          <CardKPI titulo="Pendentes" valor={resumoGeral.pendentes} sub={`${resumoGeral.taxaPendente}%`} icon={<Clock size={20}/>} cor="indigo" />
-          <CardKPI titulo="Alterações" valor={dadosHistorico.reduce((acc, curr) => acc + curr.qtd, 0)} icon={<History size={20}/>} cor="amber" />
+          <CardKPI titulo="Total Tarefas" valor={resumoGeral.total} icon={LayoutDashboard} cor="violet" delay={0} />
+          <CardKPI titulo="Concluídas" valor={resumoGeral.concluidas} sub={`${resumoGeral.taxaConclusao}%`} icon={Users} cor="emerald" delay={0.04} />
+          <CardKPI titulo="Atrasadas" valor={resumoGeral.atrasadas} sub={`${resumoGeral.taxaAtraso}%`} icon={AlertTriangle} cor="red" delay={0.08} />
+          <CardKPI titulo="Pendentes" valor={resumoGeral.pendentes} sub={`${resumoGeral.taxaPendente}%`} icon={Clock} cor="indigo" delay={0.12} />
+          <CardKPI titulo="Alterações" valor={dadosHistorico.reduce((acc, curr) => acc + curr.qtd, 0)} icon={History} cor="amber" delay={0.16} />
       </div>
 
       {/* RESUMO POR USUÁRIO */}
@@ -197,13 +203,16 @@ export default function DashboardUI({
                     } else {
                       params.set('usuarioId', u.id)
                     }
-                    router.push(`/equipe/${equipeId}/dashboards?${params.toString()}`)
-                    router.refresh()
+                    iniciarTransicao(() => {
+                      router.push(`/equipe/${equipeId}/dashboards?${params.toString()}`)
+                      router.refresh()
+                    })
                   }}
-                  className={`text-left p-4 rounded-xl border transition-all ${isAtivo ? 'border-indigo-500 bg-indigo-500/10 shadow-sm' : 'border-border bg-surface hover:border-indigo-400/50 hover:bg-surface-highlight/30'}`}
+                  aria-pressed={isAtivo}
+                  className={`glass-card text-left p-4 rounded-2xl transition-all duration-200 hover:-translate-y-0.5 ${isAtivo ? 'ring-2 ring-violet-400/60' : 'hover:border-violet-400/30 hover:shadow-[0_18px_40px_-22px_rgba(139,92,246,0.75)]'}`}
                 >
                   <div className="flex items-center gap-2 mb-3">
-                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${isAtivo ? 'bg-indigo-600 text-white' : 'bg-indigo-500/20 text-indigo-400'}`}>
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${isAtivo ? 'bg-gradient-to-br from-violet-400 to-violet-700 text-white' : 'bg-violet-500/15 text-violet-300 border border-violet-400/20'}`}>
                       {u.nome.substring(0, 2).toUpperCase()}
                     </div>
                     <span className="text-sm font-bold text-foreground truncate leading-tight" title={u.nome}>{u.nome}</span>
@@ -211,15 +220,15 @@ export default function DashboardUI({
                   <div className="space-y-1.5">
                     <div className="flex justify-between text-[11px]">
                       <span className="text-text-muted">{u.concluidas} concluídas</span>
-                      <span className="font-bold text-emerald-500">{taxa}%</span>
+                      <span className="font-bold text-emerald-400 tabular-nums">{taxa}%</span>
                     </div>
-                    <div className="w-full bg-surface-highlight rounded-full h-1.5">
-                      <div className="bg-emerald-500 h-1.5 rounded-full transition-all" style={{ width: `${taxa}%` }} />
+                    <div className="w-full bg-white/[0.08] rounded-full h-1.5">
+                      <div className="bg-gradient-to-r from-emerald-500 to-emerald-300 h-1.5 rounded-full transition-all shadow-[0_0_10px_rgba(52,211,153,0.5)]" style={{ width: `${taxa}%` }} />
                     </div>
                     {u.atrasadas > 0 && (
-                      <p className="text-[11px] text-red-500 font-medium">{u.atrasadas} atrasada{u.atrasadas > 1 ? 's' : ''}</p>
+                      <p className="text-[11px] text-red-400 font-medium tabular-nums">{u.atrasadas} atrasada{u.atrasadas > 1 ? 's' : ''}</p>
                     )}
-                    <p className="text-[10px] text-text-muted">{total} no período</p>
+                    <p className="text-[10px] text-text-muted tabular-nums">{total} no período</p>
                   </div>
                 </button>
               )
@@ -228,30 +237,35 @@ export default function DashboardUI({
         </div>
       )}
 
-      {/* ABAS */}
-      <div className="border-b border-gray-200 mt-6 overflow-x-auto">
-        <nav className="-mb-px flex space-x-8 whitespace-nowrap">
-          <TabButton active={abaAtiva === 'TAREFAS'} onClick={() => setAbaAtiva('TAREFAS')} label="Tarefas & Equipe" />
-          <TabButton active={abaAtiva === 'PROJETOS'} onClick={() => setAbaAtiva('PROJETOS')} label="Projetos & Etapas" />
-          <TabButton active={abaAtiva === 'SPRINT'} onClick={() => setAbaAtiva('SPRINT')} label="Sprint" />
-        </nav>
+      {/* ABAS — cápsula com pílula ativa deslizante */}
+      <div className="mt-6">
+        <GlassTabs
+          value={abaAtiva}
+          onChange={setAbaAtiva}
+          items={[
+            { value: 'TAREFAS', label: 'Tarefas & Equipe', icon: Users },
+            { value: 'PROJETOS', label: 'Projetos & Etapas', icon: Layers },
+            { value: 'SPRINT', label: 'Sprint', icon: Rocket },
+          ]}
+        />
       </div>
 
       {/* CONTEÚDO */}
-      <div className="min-h-[500px] pt-6 animate-in fade-in">
+      <FadeSwap id={abaAtiva} className="min-h-[500px] pt-2">
           
           {/* ABA TAREFAS */}
           {abaAtiva === 'TAREFAS' && (
              <div className="flex flex-col gap-4">
-                <div className="flex flex-wrap justify-between items-center gap-4 bg-surface-highlight/10 p-4 rounded-xl border border-border">
-                    <select value={relatorioTarefas} onChange={e => setRelatorioTarefas(e.target.value)} className="bg-surface border border-border rounded-lg px-3 py-2 text-sm font-bold text-foreground outline-none focus:border-indigo-500 min-w-[250px]">
+                <div className="glass-card flex flex-wrap justify-between items-center gap-4 p-4 rounded-2xl">
+                    <select value={relatorioTarefas} onChange={e => setRelatorioTarefas(e.target.value)} className="border border-border rounded-full px-4 py-2 text-sm font-bold text-foreground outline-none focus:ring-2 focus:ring-violet-500/60 min-w-[250px]">
                         <option value="PRODUTIVIDADE">Tarefas Concluidas por Usuário</option>
                         <option value="ATRASOS">Tarefas Atrasadas por Usuário</option>
                     </select>
                     <TypeSelector active={tipoGraficoTarefas} onChange={setTipoGraficoTarefas} />
                 </div>
 
-                <div className="bg-surface border border-border rounded-xl p-6 shadow-sm min-h-[450px]">
+                <div className="glass-card relative rounded-2xl p-6 min-h-[450px]">
+                    {carregando && <GraficoCarregando />}
                     {relatorioTarefas === 'PRODUTIVIDADE' && (
                         <GraficoUniversal 
                             type={tipoGraficoTarefas} 
@@ -275,8 +289,8 @@ export default function DashboardUI({
           {/* ABA PROJETOS */}
           {abaAtiva === 'PROJETOS' && (
               <div className="flex flex-col gap-4">
-                  <div className="flex flex-wrap justify-between items-center gap-4 bg-surface-highlight/10 p-4 rounded-xl border border-border">
-                    <select value={relatorioProjetos} onChange={e => setRelatorioProjetos(e.target.value)} className="bg-surface border border-border rounded-lg px-3 py-2 text-sm font-bold text-foreground outline-none focus:border-indigo-500 min-w-[250px]">
+                  <div className="glass-card flex flex-wrap justify-between items-center gap-4 p-4 rounded-2xl">
+                    <select value={relatorioProjetos} onChange={e => setRelatorioProjetos(e.target.value)} className="border border-border rounded-full px-4 py-2 text-sm font-bold text-foreground outline-none focus:ring-2 focus:ring-violet-500/60 min-w-[250px]">
                         <option value="STATUS_GERAL">Status Geral (Total)</option>
                         <option value="ETAPAS">Volume por Etapa</option>
                         <option value="VOLATILIDADE">Reagendamentos</option>
@@ -284,7 +298,8 @@ export default function DashboardUI({
                     <TypeSelector active={tipoGraficoProjetos} onChange={setTipoGraficoProjetos} />
                 </div>
 
-                <div className="bg-surface border border-border rounded-xl p-6 shadow-sm min-h-[450px]">
+                <div className="glass-card relative rounded-2xl p-6 min-h-[450px]">
+                    {carregando && <GraficoCarregando />}
                     {relatorioProjetos === 'STATUS_GERAL' && (
                          <GraficoUniversal 
                             type={tipoGraficoProjetos}
@@ -312,18 +327,20 @@ export default function DashboardUI({
 
           {/* ABA SPRINT */}
           {abaAtiva === 'SPRINT' && (
-              <div className="flex flex-col items-center justify-center py-12 text-center bg-surface border border-border rounded-xl border-dashed">
-                  <div className="bg-indigo-50 p-4 rounded-full mb-4"><History className="w-8 h-8 text-indigo-500" /></div>
+              <div className="glass-card flex flex-col items-center justify-center py-12 text-center rounded-2xl border-dashed">
+                  <div className="bg-violet-500/15 border border-violet-400/20 p-4 rounded-full mb-4"><History className="w-8 h-8 text-violet-300" /></div>
                   <h3 className="text-lg font-bold text-foreground">Relatório de Sprint</h3>
                   <p className="text-gray-500 max-w-md">Em breve.</p>
               </div>
           )}
-      </div>
+      </FadeSwap>
     </div>
   )
 }
 
 function GraficoUniversal({ type, data, xKey, bars }: GraficoUniversalProps) {
+    // Ids únicos para os gradientes (vários gráficos podem coexistir na página).
+    const uid = useId().replace(/:/g, '')
 
     const dadosLimpos = data?.filter((item) => {
         const totalItem = bars.reduce((acc: number, b) => acc + ((item[b.key] as number) || 0), 0)
@@ -333,7 +350,7 @@ function GraficoUniversal({ type, data, xKey, bars }: GraficoUniversalProps) {
     if (dadosLimpos.length === 0) {
         return (
             <div className="h-full min-h-[350px] flex flex-col items-center justify-center text-gray-400 animate-in fade-in">
-                <div className="bg-gray-100 p-4 rounded-full mb-3 dark:bg-gray-800"><CheckCircle2 size={40} className="text-gray-400" /></div>
+                <div className="bg-white/[0.05] border border-white/10 p-4 rounded-full mb-3"><CheckCircle2 size={40} className="text-white/40" /></div>
                 <p className="font-medium text-lg">Sem dados relevantes</p>
                 <p className="text-sm">Nenhum registro encontrado com valor maior que zero.</p>
             </div>
@@ -346,17 +363,31 @@ function GraficoUniversal({ type, data, xKey, bars }: GraficoUniversalProps) {
         return somaTotalMetrica > 0
     })
 
+    const eixo = { fill: chartTheme.axis, fontSize: 12 }
+    const gradId = (k: string) => `flow-grad-${uid}-${k}`
+    const defs = (
+        <defs>
+            {barrasAtivas.map(b => (
+                <linearGradient key={b.key} id={gradId(b.key)} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={b.color} stopOpacity={0.95} />
+                    <stop offset="100%" stopColor={b.color} stopOpacity={0.45} />
+                </linearGradient>
+            ))}
+        </defs>
+    )
+
     if (type === 'BAR') {
         return (
             <ResponsiveContainer width="100%" height={400}>
                 <BarChart data={dadosLimpos} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey={xKey} fontSize={11} interval={0} textAnchor="end" height={60} tick={{fill: 'var(--color-foreground)', fontSize: 12, fontWeight: 600}}/>
-                    <YAxis />
-                    <Tooltip cursor={{fill: 'transparent'}} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
-                    <Legend />
+                    {defs}
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartTheme.grid} />
+                    <XAxis dataKey={xKey} fontSize={11} interval={0} textAnchor="end" height={60} tick={{fill: 'var(--color-foreground)', fontSize: 12, fontWeight: 600}} stroke={chartTheme.grid}/>
+                    <YAxis tick={eixo} stroke={chartTheme.grid} allowDecimals={false} />
+                    <Tooltip cursor={{fill: 'rgba(255,255,255,0.04)'}} {...chartTheme.tooltip} />
+                    <Legend wrapperStyle={{ color: chartTheme.axis, fontSize: 12 }} />
                     {barrasAtivas.map((b) => (
-                        <Bar key={b.key} dataKey={b.key} name={b.name} fill={b.color} radius={[4,4,0,0]} />
+                        <Bar key={b.key} dataKey={b.key} name={b.name} fill={`url(#${gradId(b.key)})`} radius={[8,8,0,0]} maxBarSize={48} animationDuration={700} />
                     ))}
                 </BarChart>
             </ResponsiveContainer>
@@ -367,13 +398,13 @@ function GraficoUniversal({ type, data, xKey, bars }: GraficoUniversalProps) {
         return (
             <ResponsiveContainer width="100%" height={400}>
                 <LineChart data={dadosLimpos} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey={xKey} fontSize={11} interval={0} textAnchor="end" height={60} tick={{fill: 'var(--color-foreground)', fontSize: 12, fontWeight: 600}}/>
-                    <YAxis />
-                    <Tooltip contentStyle={{ borderRadius: '8px', border: 'none' }} />
-                    <Legend />
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartTheme.grid} />
+                    <XAxis dataKey={xKey} fontSize={11} interval={0} textAnchor="end" height={60} tick={{fill: 'var(--color-foreground)', fontSize: 12, fontWeight: 600}} stroke={chartTheme.grid}/>
+                    <YAxis tick={eixo} stroke={chartTheme.grid} allowDecimals={false} />
+                    <Tooltip cursor={{ stroke: 'rgba(255,255,255,0.15)' }} {...chartTheme.tooltip} />
+                    <Legend wrapperStyle={{ color: chartTheme.axis, fontSize: 12 }} />
                     {barrasAtivas.map((b) => (
-                        <Line key={b.key} type="monotone" dataKey={b.key} name={b.name} stroke={b.color} strokeWidth={3} dot={{ r: 4 }} activeDot={{ r: 6 }} />
+                        <Line key={b.key} type="monotone" dataKey={b.key} name={b.name} stroke={b.color} strokeWidth={3} dot={{ r: 3, strokeWidth: 0, fill: b.color }} activeDot={{ r: 6, stroke: 'rgba(255,255,255,0.8)', strokeWidth: 2 }} animationDuration={800} />
                     ))}
                 </LineChart>
             </ResponsiveContainer>
@@ -389,19 +420,21 @@ function GraficoUniversal({ type, data, xKey, bars }: GraficoUniversalProps) {
                     <Pie
                         data={dadosLimpos}
                         cx="50%" cy="50%"
-                        innerRadius={80}
+                        innerRadius={90}
                         outerRadius={140}
-                        paddingAngle={5}
+                        paddingAngle={4}
+                        cornerRadius={8}
+                        stroke="none"
                         dataKey={metricaPrincipal.key} 
                         nameKey={xKey === 'name' ? 'name' : xKey}
-                        label={false}
+                        label={false} // Clean (sem texto na pizza)
                     >
                         {dadosLimpos.map((_entry, index: number) => (
                             <Cell key={`cell-${index}`} fill={COLORS_PROJETOS[index % COLORS_PROJETOS.length]} />
                         ))}
                     </Pie>
-                    <Tooltip />
-                    <Legend /> 
+                    <Tooltip {...chartTheme.tooltip} />
+                    <Legend wrapperStyle={{ color: chartTheme.axis, fontSize: 12 }} /> 
                 </PieChart>
             </ResponsiveContainer>
         )
@@ -417,50 +450,47 @@ interface TypeSelectorProps {
 
 function TypeSelector({ active, onChange }: TypeSelectorProps) {
     return (
-        <div className="flex bg-surface border border-border rounded-lg p-1 gap-1">
-            <button onClick={() => onChange('BAR')} title="Gráfico de Barras" className={`p-2 rounded-md transition-colors ${active === 'BAR' ? 'bg-indigo-100 text-indigo-600 shadow-sm' : 'text-gray-400 hover:text-foreground'}`}><BarChart3 size={18} /></button>
-            <button onClick={() => onChange('LINE')} title="Gráfico de Linhas" className={`p-2 rounded-md transition-colors ${active === 'LINE' ? 'bg-indigo-100 text-indigo-600 shadow-sm' : 'text-gray-400 hover:text-foreground'}`}><IconLine size={18} /></button>
-            <button onClick={() => onChange('PIE')} title="Gráfico de Pizza" className={`p-2 rounded-md transition-colors ${active === 'PIE' ? 'bg-indigo-100 text-indigo-600 shadow-sm' : 'text-gray-400 hover:text-foreground'}`}><IconPie size={18} /></button>
-        </div>
+        <GlassTabs
+            size="sm"
+            value={active}
+            onChange={onChange}
+            items={[
+                { value: 'BAR', label: <span className="sr-only">Barras</span>, icon: BarChart3, title: 'Gráfico de Barras' },
+                { value: 'LINE', label: <span className="sr-only">Linhas</span>, icon: IconLine, title: 'Gráfico de Linhas' },
+                { value: 'PIE', label: <span className="sr-only">Pizza</span>, icon: IconPie, title: 'Gráfico de Pizza' },
+            ]}
+        />
     )
 }
 
-type CorKPI = 'indigo' | 'emerald' | 'red' | 'amber'
-
-interface CardKPIProps {
-  titulo: string
-  valor: number
-  sub?: string
-  icon: React.ReactNode
-  cor: CorKPI
-}
-
-function CardKPI({ titulo, valor, sub, icon, cor }: CardKPIProps) {
-    const cores: Record<CorKPI, string> = { indigo: 'bg-indigo-50 text-indigo-600', emerald: 'bg-emerald-50 text-emerald-600', red: 'bg-red-50 text-red-600', amber: 'bg-amber-50 text-amber-600' }
+function GraficoCarregando() {
     return (
-        <div className="bg-surface border border-border rounded-xl p-5 shadow-sm">
-            <div className="flex justify-between items-start">
-                <div>
-                    <p className="text-xs font-bold text-text-muted uppercase tracking-wider">{titulo}</p>
-                    <h3 className="text-2xl font-bold text-foreground mt-1">{valor}</h3>
-                    {sub && <p className="text-xs text-gray-400 mt-1">{sub}</p>}
-                </div>
-                <div className={`p-2 rounded-lg ${cores[cor]}`}>{icon}</div>
+        <div className="absolute inset-0 z-10 flex flex-col gap-4 rounded-2xl bg-[#14121b]/70 p-6 backdrop-blur-sm" aria-busy="true" aria-label="Carregando dados">
+            <Skeleton className="h-5 w-48" />
+            <div className="flex flex-1 items-end gap-3">
+                {[55, 80, 40, 95, 65, 75, 50, 85].map((h, i) => (
+                    <Skeleton key={i} className="flex-1" style={{ height: `${h}%` }} />
+                ))}
             </div>
         </div>
     )
 }
 
-interface TabButtonProps {
-  active: boolean
-  onClick: () => void
-  label: string
+type CorKPI = Extract<Tom, 'violet' | 'indigo' | 'emerald' | 'red' | 'amber'>
+
+interface CardKPIProps {
+  titulo: string
+  valor: number
+  sub?: string
+  icon: React.ComponentProps<typeof StatsCard>['icon']
+  cor: CorKPI
+  delay?: number
 }
 
-function TabButton({ active, onClick, label }: TabButtonProps) {
+// KPI no padrão { title, value, icon, change } (StatsCard). "sub" é percentual do total,
+// não tendência — por isso sem seta.
+function CardKPI({ titulo, valor, sub, icon, cor, delay }: CardKPIProps) {
     return (
-        <button onClick={onClick} className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors ${active ? 'border-indigo-500 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
-            {label}
-        </button>
+        <StatsCard title={titulo} value={valor} change={sub} icon={icon} tom={cor} delay={delay} lift={3} seta={false} />
     )
 }

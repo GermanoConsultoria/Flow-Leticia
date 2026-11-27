@@ -42,7 +42,7 @@ export default function ItemColuna({ coluna, atualizarAction, excluirAction }: P
   }
 
   return (
-    <div className="flex items-center justify-between p-4 bg-surface border border-border rounded-lg group hover:border-indigo-300 transition-colors shadow-sm">
+    <div className="flex items-center justify-between p-4 bg-surface border border-border rounded-lg group hover:border-indigo-300 transition-colors shadow-[var(--shadow-glass)]">
       <div className="flex items-center gap-3 flex-1">
         {/* Ícone / Letra */}
         <span className="w-8 h-8 rounded-lg bg-surface/50 flex items-center justify-center text-gray-500 text-xs font-bold border border-gray-100 flex-shrink-0">
@@ -57,13 +57,13 @@ export default function ItemColuna({ coluna, atualizarAction, excluirAction }: P
             onChange={(e) => setNome(e.target.value)}
             onBlur={handleSave} // Salva ao clicar fora
             onKeyDown={handleKeyDown}
-            className="flex-1 bg-white border border-indigo-500 rounded px-2 py-1 text-sm outline-none shadow-sm text-foreground"
+            className="flex-1 bg-white/[0.04] border border-indigo-500 rounded px-2 py-1 text-sm outline-none shadow-sm text-foreground"
           />
         ) : (
           <span 
             onClick={() => setIsEditing(true)}
             title="Clique para editar"
-            className="font-medium text-foreground cursor-pointer hover:text-indigo-600 hover:underline decoration-dashed underline-offset-4 decoration-gray-300 transition-all flex-1"
+            className="font-medium text-foreground cursor-pointer hover:text-indigo-400 hover:underline decoration-dashed underline-offset-4 decoration-gray-300 transition-all flex-1"
           >
             {nome}
           </span>

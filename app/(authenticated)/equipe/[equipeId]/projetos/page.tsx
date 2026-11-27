@@ -8,26 +8,28 @@ export default async function TodosProjetosPage({ params }: { params: Promise<{ 
   // Pega o ID da equipe direto da URL
   const { equipeId } = await params
 
-  const equipe = await prisma.equipe.findUnique({
-    where: { id: equipeId }
-  })
+  // Equipe e projetos em paralelo (antes eram consultas sequenciais).
+  const [equipe, projetos] = await Promise.all([
+    prisma.equipe.findUnique({
+      where: { id: equipeId }
+    }),
+    prisma.projeto.findMany({
+      where: {
+          equipe_id: equipeId // <--- A MÁGICA DO FILTRO ACONTECE AQUI
+      },
+      orderBy: [
+          { ativo: 'desc' },
+          { nome: 'asc' }
+      ],
+      include: {
+        _count: { select: { tarefas: true } }
+      }
+    }),
+  ])
 
   if (!equipe) {
     return <div className="p-12 text-center text-gray-500">Equipe não encontrada.</div>
   }
-
-  const projetos = await prisma.projeto.findMany({
-    where: {
-        equipe_id: equipeId // <--- A MÁGICA DO FILTRO ACONTECE AQUI
-    },
-    orderBy: [
-        { ativo: 'desc' }, 
-        { nome: 'asc' }
-    ],
-    include: {
-      _count: { select: { tarefas: true } }
-    }
-  })
 
   return (
     <div className="p-4 lg:p-12 max-w-7xl mx-auto min-h-screen">

@@ -47,7 +47,7 @@ export default function ListaAnexos({ anexos, onDelete }: Props) {
     // 2. SE FOR PDF
     if (ext === 'pdf') {
       return (
-        <div className="w-10 h-10 rounded-lg bg-red-100 text-red-600 flex items-center justify-center shrink-0 border border-red-200">
+        <div className="w-10 h-10 rounded-lg bg-red-100 text-red-400 flex items-center justify-center shrink-0 border border-red-200">
            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
         </div>
       )
@@ -56,7 +56,7 @@ export default function ListaAnexos({ anexos, onDelete }: Props) {
     // 3. SE FOR EXCEL / PLANILHA
     if (['xls', 'xlsx', 'csv'].includes(ext)) {
       return (
-        <div className="w-10 h-10 rounded-lg bg-green-100 text-green-600 flex items-center justify-center shrink-0 border border-green-200">
+        <div className="w-10 h-10 rounded-lg bg-green-100 text-green-400 flex items-center justify-center shrink-0 border border-green-200">
            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h2"/><path d="M8 17h2"/><path d="M14 13h2"/><path d="M14 17h2"/></svg>
         </div>
       )
@@ -65,7 +65,7 @@ export default function ListaAnexos({ anexos, onDelete }: Props) {
     // 4. SE FOR ARQUIVO ZIP/RAR
     if (['zip', 'rar', '7z', 'tar'].includes(ext)) {
         return (
-          <div className="w-10 h-10 rounded-lg bg-yellow-100 text-yellow-600 flex items-center justify-center shrink-0 border border-yellow-200">
+          <div className="w-10 h-10 rounded-lg bg-yellow-100 text-yellow-400 flex items-center justify-center shrink-0 border border-yellow-200">
              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M10 20h4"/></svg>
           </div>
         )
@@ -97,7 +97,7 @@ export default function ListaAnexos({ anexos, onDelete }: Props) {
                 {renderPreview(anexo)}
 
                 <div className="flex flex-col min-w-0">
-                    <span className="text-sm font-medium text-foreground truncate group-hover:text-indigo-600 transition-colors" title={anexo.nome}>
+                    <span className="text-sm font-medium text-foreground truncate group-hover:text-indigo-400 transition-colors" title={anexo.nome}>
                         {anexo.nome}
                     </span>
                     <span className="text-[10px] text-gray-400">

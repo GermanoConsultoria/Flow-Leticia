@@ -74,7 +74,7 @@ export default function ItemComentario({ comentario, usuarioLogadoId, onDeleteSu
               <div className="flex flex-col">
                   <span className="text-xs font-bold text-foreground flex items-center gap-1">
                       {comentario.usuario?.nome || 'Usuário'}
-                      {souDono && <span className="text-[8px] bg-indigo-100 text-indigo-600 px-1 rounded">VOCÊ</span>}
+                      {souDono && <span className="text-[8px] bg-indigo-100 text-indigo-400 px-1 rounded">VOCÊ</span>}
                   </span>
                   <span className="text-[9px] text-text-muted">
                       {new Date(comentario.dt_insert).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute:'2-digit' })}
@@ -118,7 +118,7 @@ export default function ItemComentario({ comentario, usuarioLogadoId, onDeleteSu
               <div className="flex justify-end gap-2 mt-2">
                   <button 
                       onClick={() => { setIsEditing(false); setTextoEditado(comentario.texto) }}
-                      className="text-xs text-gray-500 hover:text-gray-700 px-2 py-1"
+                      className="text-xs text-gray-500 hover:text-gray-300 px-2 py-1"
                   >
                       Cancelar
                   </button>

@@ -1,18 +1,17 @@
 import { getUsuariosDoWorkspace } from '@/app/actions' // Removi o import não usado do toggle
-import { prisma } from '@/lib/prisma'
-import { auth } from '@/auth'
+import { getSessao, buscarUsuarioPorEmail } from '@/lib/sessao'
 import { redirect } from 'next/navigation'
 import BotaoCriarUsuario from '@/components/ModalCriarUsuario'
 // REMOVA: import BotaoStatusUsuario ...
 import AcoesUsuario from '@/components/AcoesUsuario' // <--- IMPORTE O NOVO
 
 export default async function GestaoUsuariosPage() {
-  const session = await auth()
+  const session = await getSessao()
   
   // Melhoria de segurança: Validar se session existe antes
   if (!session?.user?.email) redirect('/')
 
-  const usuarioLogado = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+  const usuarioLogado = await buscarUsuarioPorEmail(session.user.email)
 
   if (usuarioLogado?.role !== 'OWNER') {
     redirect('/')
@@ -30,7 +29,7 @@ export default async function GestaoUsuariosPage() {
         <BotaoCriarUsuario />
       </header>
 
-      <div className="bg-surface border border-border rounded-xl overflow-hidden shadow-sm">
+      <div className="bg-surface border border-border rounded-2xl overflow-hidden shadow-[var(--shadow-glass)]">
         <table className="w-full text-left text-sm">
           <thead className="bg-surface-highlight border-b border-border">
             <tr>

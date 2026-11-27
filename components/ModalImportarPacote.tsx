@@ -48,20 +48,20 @@ export default function ModalImportarPacote({ projetoId, equipeId, pacotes, colu
     <>
       <button 
         onClick={() => setIsOpen(true)}
-        className="flex items-center gap-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 border border-indigo-200 px-3 py-1.5 rounded-lg text-sm font-bold transition-colors shadow-sm"
+        className="flex items-center gap-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-400 border border-indigo-200 px-3 py-1.5 rounded-lg text-sm font-bold transition-colors shadow-sm"
       >
         <Package size={16} /> Importar Pacote
       </button>
 
       {isOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-surface rounded-xl shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95">
+          <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95">
             
             <div className="px-6 py-4 border-b border-border bg-surface-highlight/20 flex justify-between items-center">
               <h3 className="font-bold text-foreground flex items-center gap-2">
                   <Package size={18} className="text-indigo-500" /> Injetar Tarefas
               </h3>
-              <button onClick={() => setIsOpen(false)} className="text-gray-400 hover:text-gray-600">✕</button>
+              <button onClick={() => setIsOpen(false)} className="text-gray-400 hover:text-white">✕</button>
             </div>
 
             <form action={handleImportar}>

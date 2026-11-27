@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma'
-import { auth } from '@/auth'
+import { getSessao, buscarUsuarioPorEmail } from '@/lib/sessao'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { criarEquipe } from '@/app/actions'
@@ -8,10 +8,10 @@ import { Settings, Users, KanbanSquare } from 'lucide-react'
 export const dynamic = 'force-dynamic'
 
 export default async function GestaoEquipesPage() {
-  const session = await auth()
+  const session = await getSessao()
   if (!session?.user?.email) redirect('/login')
 
-  const usuarioLogado = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+  const usuarioLogado = await buscarUsuarioPorEmail(session.user.email)
   if (usuarioLogado?.role !== 'OWNER') redirect('/')
 
   // Busca todas as equipes do Workspace e conta quantos usuários e projetos cada uma tem
@@ -32,7 +32,7 @@ export default async function GestaoEquipesPage() {
         </div>
         
         {/* Formulário Simples para Criar Equipe Rápido */}
-        <form action={criarEquipe} className="flex items-center gap-2 bg-surface p-1 rounded-lg border border-border shadow-sm">
+        <form action={criarEquipe} className="flex items-center gap-2 bg-surface p-1 rounded-lg border border-border shadow-[var(--shadow-glass)]">
             <input 
                 name="nome" 
                 placeholder="Nome da nova equipe..." 
@@ -50,7 +50,7 @@ export default async function GestaoEquipesPage() {
             <Link 
                 key={equipe.id} 
                 href={`/configuracoes/equipes/${equipe.id}`}
-                className="bg-surface border border-border rounded-xl p-5 hover:border-emerald-500/50 hover:shadow-md transition-all group flex flex-col"
+                className="bg-surface border border-border rounded-2xl p-5 hover:border-emerald-500/50 hover:shadow-md transition-all group flex flex-col"
             >
                 <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-3">

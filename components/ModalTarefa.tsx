@@ -252,7 +252,7 @@ export default function ModalTarefa({ tarefa, isOpen, onClose, usuarios, projeto
         }
         if (ext === 'pdf') {
             return (
-                <div className="w-14 h-14 rounded bg-red-100 text-red-600 flex items-center justify-center shrink-0 border border-red-200">
+                <div className="w-14 h-14 rounded bg-red-100 text-red-400 flex items-center justify-center shrink-0 border border-red-200">
                     <span className="text-[8px] font-bold">PDF</span>
                 </div>
             )
@@ -316,7 +316,7 @@ export default function ModalTarefa({ tarefa, isOpen, onClose, usuarios, projeto
         <div className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center sm:p-4">
             <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
 
-            <div className="relative bg-surface w-full sm:max-w-2xl sm:rounded-xl rounded-t-2xl shadow-2xl flex flex-col max-h-[92vh] sm:max-h-[90vh] border border-border border-b-0 sm:border-b animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
+            <div className="relative bg-surface w-full sm:max-w-2xl sm:rounded-3xl rounded-t-3xl shadow-2xl flex flex-col max-h-[92vh] sm:max-h-[90vh] border border-border border-b-0 sm:border-b animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
                 <div className="sm:hidden flex justify-center pt-3 shrink-0">
                   <div className="w-10 h-1 bg-border rounded-full" />
                 </div>
@@ -328,7 +328,7 @@ export default function ModalTarefa({ tarefa, isOpen, onClose, usuarios, projeto
                             <input
                                 value={titulo}
                                 onChange={e => setTitulo(e.target.value)}
-                                className="w-full text-xl font-bold bg-white border border-indigo-300 rounded px-2 py-1 text-foreground focus:ring-2 focus:ring-indigo-500 outline-none"
+                                className="w-full text-xl font-bold bg-white/[0.04] border border-indigo-300 rounded px-2 py-1 text-foreground focus:ring-2 focus:ring-indigo-500 outline-none"
                             />
                         ) : (
                             <h2 className="text-xl font-bold text-foreground leading-tight">{tarefa.titulo}</h2>

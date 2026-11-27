@@ -25,7 +25,7 @@ export default function CampoSensivel({ valor, permitido }: Props) {
 
   return (
     <div className="flex items-center gap-1.5 max-w-[180px]">
-      <span className={`text-xs font-mono truncate transition-all ${revelado ? 'text-gray-800' : 'blur-sm select-none pointer-events-none'}`}>
+      <span className={`text-xs font-mono truncate transition-all ${revelado ? 'text-gray-200' : 'blur-sm select-none pointer-events-none'}`}>
         {valor}
       </span>
       <button

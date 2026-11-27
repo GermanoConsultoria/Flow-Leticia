@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma'
 import MinhasTarefasView from '@/components/MinhasTarefasView'
-import { auth } from '@/auth'
+import { getSessao, buscarUsuarioPorEmail } from '@/lib/sessao'
 import { redirect } from 'next/navigation'
 import { hojeNoFusoBrasil } from '@/lib/date'
 
@@ -11,60 +11,59 @@ export const revalidate = 0
 // Lendo o parâmetro dinâmico da equipe
 export default async function MinhasTarefasPage({ params }: { params: Promise<{ equipeId: string }> }) {
   const { equipeId } = await params
-  const session = await auth()
+  const session = await getSessao()
   
   if (!session?.user?.email) redirect('/login')
 
-  const usuario = await prisma.usuario.findUnique({
-      where: { email: session.user.email }
-  })
+  const usuario = await buscarUsuarioPorEmail(session.user.email)
 
   if (!usuario) return <div>Usuário não encontrado.</div>
 
   const dataBrasil = hojeNoFusoBrasil()
 
-  // 1. BUSCA DE TAREFAS (Filtro em cascata pela Equipe)
-  const tarefas = await prisma.tarefa.findMany({
-    where: {
-      projeto: {
-         ativo: true,
-         equipe_id: equipeId // <--- A MÁGICA AQUI: Só tarefas de projetos desta equipe
+  // Tarefas, projetos e usuários da equipe são independentes: buscados em paralelo.
+  const [tarefas, projetos, usuariosDaEquipe] = await Promise.all([
+    // 1. BUSCA DE TAREFAS (Filtro em cascata pela Equipe)
+    prisma.tarefa.findMany({
+      where: {
+        projeto: {
+           ativo: true,
+           equipe_id: equipeId // <--- A MÁGICA AQUI: Só tarefas de projetos desta equipe
+        }
+      },
+      orderBy: { dt_vencimento: 'asc' },
+      include: {
+        projeto: true, coluna: true, usuario: true,
+        prioridade: true, dificuldade: true
       }
-    },
-    orderBy: { dt_vencimento: 'asc' },
-    include: {
-      projeto: true, coluna: true, usuario: true,
-      prioridade: true, dificuldade: true
-    }
-  })
-
-  // 2. BUSCA DE PROJETOS (Apenas desta equipe)
-  const projetos = await prisma.projeto.findMany({
-    where: { 
-      equipe_id: equipeId, // <--- FILTRO DA EQUIPE AQUI
-      ativo: true
-    },
-    orderBy: { nome: 'asc' },
-    include: {
-      colunas: {
-        include: { coluna: true },
-        orderBy: { ordem: 'asc' }
+    }),
+    // 2. BUSCA DE PROJETOS (Apenas desta equipe)
+    prisma.projeto.findMany({
+      where: { 
+        equipe_id: equipeId, // <--- FILTRO DA EQUIPE AQUI
+        ativo: true
+      },
+      orderBy: { nome: 'asc' },
+      include: {
+        colunas: {
+          include: { coluna: true },
+          orderBy: { ordem: 'asc' }
+        }
       }
-    }
-  })
-
-  // 3. BUSCA DE USUÁRIOS (Apenas os que pertencem a esta equipe)
-  const usuariosDaEquipe = await prisma.usuario.findMany({ 
-    where: { 
-       equipes: {
-          some: { equipe_id: equipeId } // Verifica na tabela N:N
-       }
-    },
-    orderBy: { nome: 'asc' }
-  })
+    }),
+    // 3. BUSCA DE USUÁRIOS (Apenas os que pertencem a esta equipe)
+    prisma.usuario.findMany({ 
+      where: { 
+         equipes: {
+            some: { equipe_id: equipeId } // Verifica na tabela N:N
+         }
+      },
+      orderBy: { nome: 'asc' }
+    }),
+  ])
 
   return (
-    <div className="flex flex-col h-full bg-background p-0">
+    <div className="flex flex-col h-full p-0">
       
 
       <div className="flex-1 flex flex-col min-h-0">

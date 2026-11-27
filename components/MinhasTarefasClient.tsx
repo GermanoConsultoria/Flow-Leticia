@@ -17,9 +17,9 @@ export default function MinhasTarefasClient({ tarefasIniciais, listaProjetos }: 
 
   // Cores de Prioridade
   const getPriorityColor = (p: string) => {
-    if(p === 'ALTA') return 'bg-red-100 text-red-700 border-red-200'
-    if(p === 'MEDIA') return 'bg-orange-100 text-orange-700 border-orange-200'
-    return 'bg-green-100 text-green-700 border-green-200'
+    if(p === 'ALTA') return 'bg-red-100 text-red-300 border-red-200'
+    if(p === 'MEDIA') return 'bg-orange-100 text-orange-300 border-orange-200'
+    return 'bg-green-100 text-green-300 border-green-200'
   }
 
   // --- LÓGICA DE FILTRAGEM ---
@@ -40,7 +40,7 @@ export default function MinhasTarefasClient({ tarefasIniciais, listaProjetos }: 
     <div className="flex flex-col h-full">
       
       {/* BARRA DE FILTROS */}
-      <div className="bg-surface p-4 rounded-xl border border-border shadow-sm mb-6 flex flex-col md:flex-row gap-4 items-center">
+      <div className="bg-surface p-4 rounded-2xl border border-border shadow-[var(--shadow-glass)] mb-6 flex flex-col md:flex-row gap-4 items-center">
         
         {/* Busca por Texto */}
         <div className="relative flex-1 w-full">
@@ -82,7 +82,7 @@ export default function MinhasTarefasClient({ tarefasIniciais, listaProjetos }: 
         {(busca || projetoId || prioridade) && (
             <button 
                 onClick={() => { setBusca(''); setProjetoId(''); setPrioridade('') }}
-                className="text-sm text-red-500 hover:text-red-700 font-medium whitespace-nowrap"
+                className="text-sm text-red-500 hover:text-red-300 font-medium whitespace-nowrap"
             >
                 Limpar filtros
             </button>
@@ -99,7 +99,7 @@ export default function MinhasTarefasClient({ tarefasIniciais, listaProjetos }: 
          ) : (
              <div className="space-y-2">
                  {tarefasFiltradas.map(t => (
-                     <div key={t.id} className="bg-surface p-4 rounded-xl border border-border shadow-sm hover:shadow-md transition-all flex items-center gap-4 group">
+                     <div key={t.id} className="bg-surface p-4 rounded-2xl border border-border shadow-[var(--shadow-glass)] hover:shadow-md transition-all flex items-center gap-4 group">
                          
                          {/* Checkbox Visual */}
                          <div className="w-5 h-5 rounded-full border-2 border-gray-300 group-hover:border-indigo-500 cursor-pointer flex-shrink-0"></div>
@@ -110,7 +110,7 @@ export default function MinhasTarefasClient({ tarefasIniciais, listaProjetos }: 
                              <div className="flex items-center gap-2 text-xs mt-1">
                                  <span className="font-bold text-gray-500 uppercase tracking-wider">{t.projeto?.nome || 'Sem Projeto'}</span>
                                  <span className="text-gray-300">•</span>
-                                 <span className={`${t.dt_vencimento ? 'text-gray-600' : 'text-gray-400'}`}>
+                                 <span className={`${t.dt_vencimento ? 'text-gray-400' : 'text-gray-400'}`}>
                                      📅 {t.dt_vencimento ? formatarDataBR(t.dt_vencimento) : 'Sem prazo'}
                                  </span>
                              </div>
@@ -122,7 +122,7 @@ export default function MinhasTarefasClient({ tarefasIniciais, listaProjetos }: 
                          </span>
                          
                          {/* Link para abrir */}
-                         <Link href={`/equipe/${t.projeto.equipe_id}/projeto/${t.projeto_id}`} className="text-gray-300 hover:text-indigo-600">
+                         <Link href={`/equipe/${t.projeto.equipe_id}/projeto/${t.projeto_id}`} className="text-gray-300 hover:text-indigo-400">
                             ↗
                         </Link>
                      </div>

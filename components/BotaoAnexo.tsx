@@ -19,7 +19,7 @@ export default function BotaoAnexo({ tarefaId, onUploadComplete, compacto = fals
 
   // Define o estilo baseado na prop 'compacto'
   const buttonStyle = compacto 
-    ? "bg-white border border-indigo-200 text-indigo-600 hover:bg-indigo-50 text-[11px] font-bold px-3 py-1.5 rounded h-8 shadow-sm" // Estilo Compacto
+    ? "bg-white/[0.05] border border-indigo-200 text-indigo-400 hover:bg-indigo-50 text-[11px] font-bold px-3 py-1.5 rounded h-8 shadow-sm" // Estilo Compacto
     : "bg-indigo-600 text-white hover:bg-indigo-500 text-xs font-medium px-4 py-2 rounded-md" // Estilo Padrão
 
   return (

@@ -35,7 +35,7 @@ export default function ModalEditarUsuario({ isOpen, onClose, usuario }: Props) 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-surface rounded-xl shadow-2xl w-full max-w-md border border-border animate-in fade-in zoom-in duration-200">
+      <div className="relative bg-surface rounded-2xl shadow-2xl w-full max-w-md border border-border animate-in fade-in zoom-in duration-200">
         <div className="px-6 py-4 border-b border-border flex justify-between items-center">
           <h2 className="text-lg font-bold text-foreground">Editar Usuário</h2>
           <button onClick={onClose} className="text-text-muted hover:text-foreground">✕</button>

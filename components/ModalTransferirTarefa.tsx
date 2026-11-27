@@ -21,13 +21,13 @@ export default function ModalTransferirTarefa({
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-      <div className="bg-surface rounded-xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
+      <div className="bg-surface rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
         <div className="p-6">
           <h3 className="text-lg font-bold text-foreground mb-3">Concluir e transferir tarefa?</h3>
 
           <p className="text-sm text-gray-500 mb-2">
             Ao confirmar, esta tarefa será marcada como{' '}
-            <strong className="text-green-600">concluída</strong> para você e uma nova será
+            <strong className="text-green-400">concluída</strong> para você e uma nova será
             criada em{' '}
             <strong className="text-foreground">{nomeColunaDest}</strong>.
           </p>

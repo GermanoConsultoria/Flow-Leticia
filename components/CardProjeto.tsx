@@ -48,7 +48,7 @@ export default function CardProjeto({ projeto }: CardProjetoProps) {
             />
         </div>
 
-        <span className="text-[10px] lg:text-xs font-medium bg-surface/50 text-gray-600 px-2 py-1 rounded-full">
+        <span className="text-[10px] lg:text-xs font-medium bg-surface/50 text-gray-400 px-2 py-1 rounded-full">
           {projeto._count.tarefas} tarefas
         </span>
         
@@ -59,7 +59,7 @@ export default function CardProjeto({ projeto }: CardProjetoProps) {
         )}
       </div>
 
-      <h3 className="text-base lg:text-lg font-bold text-foreground mb-1 group-hover:text-indigo-600 transition-colors truncate">
+      <h3 className="text-base lg:text-lg font-bold text-foreground mb-1 group-hover:text-indigo-400 transition-colors truncate">
         {projeto.nome}
       </h3>
       

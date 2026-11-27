@@ -30,7 +30,7 @@ export default function ModalConfigProjeto({ projeto, colunasDisponiveis, coluna
     return (
       <button 
         onClick={() => setIsOpen(true)}
-        className="text-gray-400 hover:text-gray-600 p-2 rounded-lg hover:bg-surface/50 transition-colors"
+        className="text-gray-400 hover:text-white p-2 rounded-lg hover:bg-surface/50 transition-colors"
         title="Configurar Etapas do Projeto"
       >
         ⚙️ Configurar Etapas
@@ -40,7 +40,7 @@ export default function ModalConfigProjeto({ projeto, colunasDisponiveis, coluna
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-      <div className="bg-surface rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in duration-200">
+      <div className="bg-surface rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in duration-200">
         
         {/* HEADER */}
         <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-surface/50">
@@ -48,7 +48,7 @@ export default function ModalConfigProjeto({ projeto, colunasDisponiveis, coluna
             <h3 className="font-bold text-foreground text-lg">Configurar Fluxo</h3>
             <p className="text-xs text-gray-500">Adicione ou remova etapas deste projeto.</p>
           </div>
-          <button onClick={() => setIsOpen(false)} className="text-gray-400 hover:text-gray-600 p-2">✕</button>
+          <button onClick={() => setIsOpen(false)} className="text-gray-400 hover:text-white p-2">✕</button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-6 space-y-8">
@@ -57,7 +57,7 @@ export default function ModalConfigProjeto({ projeto, colunasDisponiveis, coluna
           <div>
             <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
               ✅ Etapas Ativas no Projeto
-              <span className="bg-surface/50 text-gray-600 px-2 py-0.5 rounded-full text-[10px]">{colunasDoProjeto.length}</span>
+              <span className="bg-surface/50 text-gray-400 px-2 py-0.5 rounded-full text-[10px]">{colunasDoProjeto.length}</span>
             </h4>
             
             {colunasDoProjeto.length === 0 ? (
@@ -67,9 +67,9 @@ export default function ModalConfigProjeto({ projeto, colunasDisponiveis, coluna
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {colunasDoProjeto.map((pc) => (
-                  <div key={pc.coluna_id} className="flex items-center justify-between p-2 pl-3 bg-surface border border-indigo-100 rounded-lg shadow-sm group hover:border-red-200 transition-colors">
+                  <div key={pc.coluna_id} className="flex items-center justify-between p-2 pl-3 bg-surface border border-indigo-100 rounded-lg shadow-[var(--shadow-glass)] group hover:border-red-200 transition-colors">
                     <div className="flex items-center gap-3 overflow-hidden">
-                      <span className="w-5 h-5 min-w-[20px] rounded bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs font-bold">
+                      <span className="w-5 h-5 min-w-[20px] rounded bg-indigo-50 text-indigo-400 flex items-center justify-center text-xs font-bold">
                         {pc.ordem}
                       </span>
                       <span className="font-medium text-foreground text-sm truncate" title={pc.coluna.nome}>{pc.coluna.nome}</span>
@@ -120,7 +120,7 @@ export default function ModalConfigProjeto({ projeto, colunasDisponiveis, coluna
                         type="checkbox" 
                         name="colunasIds" 
                         value={c.id} 
-                        className="w-4 h-4 text-indigo-600 rounded border-gray-300 focus:ring-indigo-500"
+                        className="w-4 h-4 text-indigo-400 rounded border-gray-300 focus:ring-indigo-500"
                       />
                       <span className="text-sm color-foreground">{c.nome}</span>
                     </label>

@@ -17,7 +17,7 @@ export default function ModalPreviewPdf({ pdfBlob, onClose }: Props) {
 
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      <div className="bg-surface rounded-xl shadow-2xl w-full max-w-5xl h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95">
+      <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-5xl h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95">
         <div className="px-5 py-3 border-b border-border flex items-center justify-between bg-surface/50 flex-shrink-0">
           <h3 className="font-bold text-foreground">Pré-visualização do PDF</h3>
           <button onClick={onClose} className="p-1.5 text-gray-400 hover:text-foreground transition-colors" title="Fechar">
