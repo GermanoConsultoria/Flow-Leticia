@@ -53,7 +53,7 @@ export default function ModalAlterarSenha({ isOpen, onClose, usuario }: Props) {
           Vamos manter o formulário no fundo para não piscar a tela. */}
       
       <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-        <div className="bg-surface w-full max-w-md rounded-xl border border-border shadow-2xl p-6 animate-in zoom-in-95">
+        <div className="bg-surface w-full max-w-md rounded-2xl border border-border shadow-2xl p-6 animate-in zoom-in-95">
           
           <div className="flex items-center gap-3 mb-4 text-amber-500">
               <div className="bg-amber-500/10 p-2 rounded-lg">

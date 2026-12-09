@@ -31,16 +31,16 @@ export default function ItemListaTarefa({ tarefa, usuarios, projetos, usuarioId 
 
   // Define cores da prioridade
   const getPriorityColor = (id: number) => {
-    if (id === 3) return 'border-red-500 bg-red-50 text-red-700'
-    if (id === 2) return 'border-orange-500 bg-orange-50 text-orange-700'
-    return 'border-green-500 bg-green-50 text-green-700'
+    if (id === 3) return 'border-red-500 bg-red-50 text-red-300'
+    if (id === 2) return 'border-orange-500 bg-orange-50 text-orange-300'
+    return 'border-green-500 bg-green-50 text-green-300'
   }
 
   return (
     <>
       <div 
         onClick={() => setShowModal(true)}
-        className={`group flex items-center justify-between p-4 bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all cursor-pointer ${tarefa.concluida ? 'opacity-60 bg-gray-50' : ''}`}
+        className={`group flex items-center justify-between p-4 bg-white/[0.04] border border-border rounded-xl hover:bg-white/[0.07] hover:border-white/15 hover:shadow-[0_16px_40px_-24px_rgba(236,72,153,0.7)] transition-all cursor-pointer ${tarefa.concluida ? 'opacity-60 bg-gray-50' : ''}`}
       >
         <div className="flex items-center gap-4">
           <input 
@@ -48,15 +48,15 @@ export default function ItemListaTarefa({ tarefa, usuarios, projetos, usuarioId 
             checked={tarefa.concluida} 
             onChange={() => {}} // Controlado pelo onClick do div pai ou handleCheck específico
             onClick={handleCheck}
-            className="w-5 h-5 text-indigo-600 rounded focus:ring-indigo-500 cursor-pointer"
+            className="w-5 h-5 text-indigo-400 rounded focus:ring-indigo-500 cursor-pointer"
           />
           
           <div>
-            <h4 className={`font-medium text-gray-900 ${tarefa.concluida ? 'line-through text-gray-500' : ''}`}>
+            <h4 className={`font-medium text-gray-100 ${tarefa.concluida ? 'line-through text-gray-500' : ''}`}>
               {tarefa.titulo}
             </h4>
             <div className="flex items-center gap-2 mt-1 text-xs text-gray-500">
-              <span className="px-2 py-0.5 rounded bg-gray-100 text-gray-600 font-medium">
+              <span className="px-2 py-0.5 rounded bg-gray-100 text-gray-400 font-medium">
                 {tarefa.projeto?.nome || 'Sem Projeto'}
               </span>
               <span>•</span>
@@ -67,7 +67,7 @@ export default function ItemListaTarefa({ tarefa, usuarios, projetos, usuarioId 
 
         <div className="flex items-center gap-3">
             {tarefa.usuario && (
-                <div title={tarefa.usuario.nome} className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-xs font-bold text-indigo-700">
+                <div title={tarefa.usuario.nome} className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-xs font-bold text-indigo-300">
                     {tarefa.usuario.nome.substring(0, 2).toUpperCase()}
                 </div>
             )}

@@ -1,16 +1,15 @@
 import Link from 'next/link'
 import { Users, Building2, ShieldAlert, ChevronRight } from 'lucide-react'
-import { auth } from '@/auth'
-import { prisma } from '@/lib/prisma'
+import { getSessao, buscarUsuarioPorEmail } from '@/lib/sessao'
 import { redirect } from 'next/navigation'
 
 export const dynamic = 'force-dynamic'
 
 export default async function ConfiguracoesHubPage() {
-  const session = await auth()
+  const session = await getSessao()
   if (!session?.user?.email) redirect('/login')
 
-  const usuarioLogado = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+  const usuarioLogado = await buscarUsuarioPorEmail(session.user.email)
   if (usuarioLogado?.role !== 'OWNER') redirect('/')
 
   return (
@@ -26,7 +25,7 @@ export default async function ConfiguracoesHubPage() {
         {/* --- CARD 1: USUÁRIOS --- */}
         <Link 
             href="/configuracoes/usuarios" 
-            className="group relative flex flex-col justify-between h-full bg-surface border border-border rounded-xl p-6 hover:border-indigo-500/50 hover:shadow-lg transition-all duration-300"
+            className="group relative flex flex-col justify-between h-full bg-surface border border-border rounded-2xl p-6 hover:border-indigo-500/50 hover:shadow-lg transition-all duration-300"
         >
           <div>
             <div className="flex items-center justify-between mb-4">
@@ -45,7 +44,7 @@ export default async function ConfiguracoesHubPage() {
         {/* --- CARD 2: EQUIPES (NOVO) --- */}
         <Link 
             href="/configuracoes/equipes" 
-            className="group relative flex flex-col justify-between h-full bg-surface border border-border rounded-xl p-6 hover:border-emerald-500/50 hover:shadow-lg transition-all duration-300"
+            className="group relative flex flex-col justify-between h-full bg-surface border border-border rounded-2xl p-6 hover:border-emerald-500/50 hover:shadow-lg transition-all duration-300"
         >
           <div>
             <div className="flex items-center justify-between mb-4">

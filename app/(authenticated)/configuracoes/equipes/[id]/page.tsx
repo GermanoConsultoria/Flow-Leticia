@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma'
-import { auth } from '@/auth'
+import { getSessao, buscarUsuarioPorEmail } from '@/lib/sessao'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, Kanban, Users, Settings, Package, Plus, Trash2 } from 'lucide-react'
@@ -51,10 +51,10 @@ async function excluirColuna(formData: FormData) {
 
 export default async function DetalhesEquipePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const session = await auth()
+  const session = await getSessao()
   if (!session?.user?.email) redirect('/login')
 
-  const usuarioLogado = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+  const usuarioLogado = await buscarUsuarioPorEmail(session.user.email)
   if (usuarioLogado?.role !== 'OWNER') redirect('/')
 
 // 1. Busca a Equipe, suas Colunas, Membros e Pacotes (Templates)
@@ -86,7 +86,7 @@ export default async function DetalhesEquipePage({ params }: { params: Promise<{
     <div className="p-4 lg:p-8 max-w-6xl mx-auto min-h-screen animate-in fade-in">
       
       {/* HEADER DE NAVEGAÇÃO */}
-      <Link href="/configuracoes/equipes" className="inline-flex items-center gap-2 text-sm text-indigo-500 hover:text-indigo-600 font-medium mb-6 transition-colors">
+      <Link href="/configuracoes/equipes" className="inline-flex items-center gap-2 text-sm text-indigo-500 hover:text-indigo-400 font-medium mb-6 transition-colors">
          <ArrowLeft size={16} /> Voltar para Equipes
       </Link>
 
@@ -103,7 +103,7 @@ export default async function DetalhesEquipePage({ params }: { params: Promise<{
           <div className="lg:col-span-7 space-y-8">
               
               {/* BLOCO 1: NOME DA EQUIPE */}
-              <div className="bg-surface border border-border p-6 rounded-xl shadow-sm">
+              <div className="bg-surface border border-border p-6 rounded-2xl shadow-[var(--shadow-glass)]">
                   <h2 className="text-sm font-bold text-gray-500 uppercase tracking-wide flex items-center gap-2 mb-4">
                       <Settings size={16}/> Detalhes da Equipe
                   </h2>
@@ -124,12 +124,12 @@ export default async function DetalhesEquipePage({ params }: { params: Promise<{
               </div>
 
               {/* BLOCO 2: COLUNAS DO KANBAN */}
-              <div className="bg-surface border border-border p-6 rounded-xl shadow-sm">
+              <div className="bg-surface border border-border p-6 rounded-2xl shadow-[var(--shadow-glass)]">
                   <div className="flex justify-between items-center mb-6">
                       <h2 className="text-sm font-bold text-gray-500 uppercase tracking-wide flex items-center gap-2">
                           <Kanban size={16}/> Etapas do Fluxo (Kanban)
                       </h2>
-                      <span className="bg-indigo-100 text-indigo-600 px-2 py-0.5 rounded-full text-xs font-bold">{equipe.colunas.length}</span>
+                      <span className="bg-indigo-100 text-indigo-400 px-2 py-0.5 rounded-full text-xs font-bold">{equipe.colunas.length}</span>
                   </div>
 
                   {/* Criar Coluna */}
@@ -173,12 +173,12 @@ export default async function DetalhesEquipePage({ params }: { params: Promise<{
 
           {/* LADO DIREITO: MEMBROS (Ocupa 5 colunas) */}
           <div className="lg:col-span-5 space-y-8">
-              <div className="bg-surface border border-border p-6 rounded-xl shadow-sm">
+              <div className="bg-surface border border-border p-6 rounded-2xl shadow-[var(--shadow-glass)]">
                   <div className="flex justify-between items-center mb-6">
                       <h2 className="text-sm font-bold text-gray-500 uppercase tracking-wide flex items-center gap-2">
                           <Users size={16}/> Membros da Equipe
                       </h2>
-                      <span className="bg-emerald-100 text-emerald-600 px-2 py-0.5 rounded-full text-xs font-bold">{equipe.membros.length}</span>
+                      <span className="bg-emerald-100 text-emerald-400 px-2 py-0.5 rounded-full text-xs font-bold">{equipe.membros.length}</span>
                   </div>
 
                   {/* Adicionar Membro */}

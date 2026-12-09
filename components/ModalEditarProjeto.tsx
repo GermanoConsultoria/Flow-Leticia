@@ -75,18 +75,18 @@ export default function ModalEditarProjeto({ projeto }: Props) {
       <button 
         onClick={() => setIsOpen(true)}
         title="Editar Dados do Projeto"
-        className="text-gray-400 hover:text-indigo-600 p-1.5 rounded-md hover:bg-indigo-50 transition-colors ml-2"
+        className="text-gray-400 hover:text-indigo-400 p-1.5 rounded-md hover:bg-indigo-50 transition-colors ml-2"
       >
         <Settings2 size={18} />
       </button>
 
       {isOpen && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-surface rounded-xl shadow-2xl w-full max-w-lg overflow-hidden animate-in zoom-in-95 max-h-[90vh] flex flex-col">
+          <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden animate-in zoom-in-95 max-h-[90vh] flex flex-col">
             
             <div className="px-6 py-4 border-b border-border bg-surface-highlight/20 flex justify-between items-center">
               <h3 className="font-bold text-foreground">Editar Projeto</h3>
-              <button onClick={() => setIsOpen(false)} className="text-gray-400 hover:text-gray-600">✕</button>
+              <button onClick={() => setIsOpen(false)} className="text-gray-400 hover:text-white">✕</button>
             </div>
 
             <div className="overflow-y-auto flex-1 custom-scrollbar-thin">
@@ -158,7 +158,7 @@ export default function ModalEditarProjeto({ projeto }: Props) {
                                 name="status_cliente" 
                                 value={statusSelecionado}
                                 onChange={(e) => setStatusSelecionado(e.target.value)}
-                                className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none font-bold text-indigo-600"
+                                className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none font-bold text-indigo-400"
                             >
                                 <option value="EM_ANDAMENTO">🟢 Em Andamento</option>
                                 <option value="AGUARDANDO_ONBLOX">⏳ Aguardando Onblox</option>

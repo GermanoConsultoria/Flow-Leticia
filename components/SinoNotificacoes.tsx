@@ -112,7 +112,7 @@ export default function SinoNotificacoes({ usuarioId, usuarios, projetos }: Prop
         </button>
 
         {aberto && (
-          <div className="absolute top-full right-0 mt-2 w-80 bg-surface border border-border rounded-xl shadow-2xl z-50 overflow-hidden">
+          <div className="absolute top-full right-0 mt-2 w-80 bg-surface border border-border rounded-2xl shadow-2xl z-50 overflow-hidden">
             {/* Header */}
             <div className="px-4 py-3 border-b border-border flex items-center justify-between">
               <span className="text-sm font-bold text-foreground">Notificações</span>
@@ -164,7 +164,7 @@ export default function SinoNotificacoes({ usuarioId, usuarios, projetos }: Prop
       {/* Loading ao buscar tarefa */}
       {buscandoTarefa && (
         <div className="fixed inset-0 z-[9998] flex items-center justify-center bg-black/30">
-          <div className="bg-surface rounded-xl p-4 shadow-xl border border-border">
+          <div className="bg-surface rounded-2xl p-4 shadow-xl border border-border">
             <Loader2 className="animate-spin text-indigo-400" size={28} />
           </div>
         </div>

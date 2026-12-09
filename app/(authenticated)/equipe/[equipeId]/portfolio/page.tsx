@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma'
-import { auth } from '@/auth'
+import { getSessao, buscarUsuarioPorEmail } from '@/lib/sessao'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { LayoutDashboard, AlertCircle, ExternalLink } from 'lucide-react'
@@ -18,19 +18,21 @@ export default async function PortfolioPage(
   const searchParams = await props.searchParams
   const { projetoId, fase, status, responsavelId, mes } = searchParams
 
-  const session = await auth()
+  const session = await getSessao()
   if (!session?.user?.email) redirect('/login')
 
-  const usuarioLogado = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+  const usuarioLogado = await buscarUsuarioPorEmail(session.user.email)
   if (!usuarioLogado) redirect('/login')
 
-  const equipe = await prisma.equipe.findUnique({ where: { id: equipeId } })
+  // Equipe e lista de projetos (para os filtros) em paralelo — antes eram sequenciais.
+  const [equipe, todosProjetosDaEquipe] = await Promise.all([
+    prisma.equipe.findUnique({ where: { id: equipeId } }),
+    prisma.projeto.findMany({
+      where: { equipe_id: equipeId, ativo: true },
+      select: { id: true, nome: true, fase_macro: true, colunas: { include: { coluna: true } }, usuario: { select: { id: true, nome: true } } }
+    }),
+  ])
   if (!equipe) redirect('/')
-
-  const todosProjetosDaEquipe = await prisma.projeto.findMany({
-    where: { equipe_id: equipeId, ativo: true },
-    select: { id: true, nome: true, fase_macro: true, colunas: { include: { coluna: true } }, usuario: { select: { id: true, nome: true } } }
-  })
 
   const listaProjetos = todosProjetosDaEquipe.map(p => ({ id: p.id, nome: p.nome }))
 
@@ -75,12 +77,12 @@ export default async function PortfolioPage(
   })
 
   return (
-    <div className="flex flex-col h-full bg-background overflow-hidden">
+    <div className="flex flex-col h-full overflow-hidden">
 
       <header className="px-8 py-6 bg-surface border-b border-border flex justify-between items-center sticky top-0 z-20 shrink-0">
         <div>
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-3">
-              <LayoutDashboard className="text-indigo-600" />
+              <LayoutDashboard className="text-indigo-400" />
               Portfólio de Implantações: {equipe.nome}
           </h1>
           <p className="text-text-muted text-sm mt-1">Visão macro de todos os clientes.</p>
@@ -97,7 +99,7 @@ export default async function PortfolioPage(
 
           <FiltrosPortfolio projetos={listaProjetos} fases={fasesUnicas} responsaveis={listaResponsaveis} mesSelecionado={mes || ''} />
 
-          <div className="bg-surface border border-border rounded-xl shadow-sm overflow-hidden flex-1">
+          <div className="bg-surface border border-border rounded-2xl shadow-[var(--shadow-glass)] overflow-hidden flex-1">
               <div className="overflow-auto h-full">
                 <table className="w-full text-left text-sm relative">
                     <thead className="bg-surface-highlight/50 text-xs uppercase font-bold text-gray-500 border-b border-border sticky top-0 z-10 backdrop-blur-md">
@@ -131,7 +133,7 @@ export default async function PortfolioPage(
                                 <td className="px-4 py-4">
                                     {projeto.status_cliente === 'PAUSADO' ? (
                                         <div className="flex flex-col">
-                                            <span className="inline-flex items-center gap-1 bg-red-100 text-red-700 px-2 py-0.5 rounded text-xs font-bold w-max">
+                                            <span className="inline-flex items-center gap-1 bg-red-100 text-red-300 px-2 py-0.5 rounded text-xs font-bold w-max">
                                                 ⏸️ Pausado
                                             </span>
                                             {projeto.motivo_pausa && (
@@ -141,23 +143,23 @@ export default async function PortfolioPage(
                                             )}
                                         </div>
                                     ) : projeto.status_cliente === 'CONCLUIDO' ? (
-                                        <span className="inline-flex items-center gap-1 bg-green-100 text-green-700 px-2 py-0.5 rounded text-xs font-bold w-max">
+                                        <span className="inline-flex items-center gap-1 bg-green-100 text-green-300 px-2 py-0.5 rounded text-xs font-bold w-max">
                                             ✅ Concluído
                                         </span>
                                     ) : projeto.status_cliente === 'AGUARDANDO_ONBLOX' ? (
-                                        <span className="inline-flex items-center gap-1 bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded text-xs font-bold w-max">
+                                        <span className="inline-flex items-center gap-1 bg-amber-50 text-amber-300 border border-amber-200 px-2 py-0.5 rounded text-xs font-bold w-max">
                                             ⏳ Aguardando Onblox
                                         </span>
                                     ) : projeto.status_cliente === 'AGUARDANDO_CLIENTE' ? (
-                                        <span className="inline-flex items-center gap-1 bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded text-xs font-bold w-max">
+                                        <span className="inline-flex items-center gap-1 bg-blue-50 text-blue-300 border border-blue-200 px-2 py-0.5 rounded text-xs font-bold w-max">
                                             🔔 Aguardando Cliente
                                         </span>
                                     ) : projeto.status_cliente === 'RISCO_CHURN' ? (
-                                        <span className="inline-flex items-center gap-1 bg-red-100 text-red-800 border border-red-300 px-2 py-0.5 rounded text-xs font-bold w-max">
+                                        <span className="inline-flex items-center gap-1 bg-red-100 text-red-200 border border-red-300 px-2 py-0.5 rounded text-xs font-bold w-max">
                                             🔴 Risco Churn
                                         </span>
                                     ) : (
-                                        <span className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-600 border border-emerald-200 px-2 py-0.5 rounded text-xs font-bold w-max">
+                                        <span className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-400 border border-emerald-200 px-2 py-0.5 rounded text-xs font-bold w-max">
                                             🟢 Em Andamento
                                         </span>
                                     )}
@@ -230,7 +232,7 @@ export default async function PortfolioPage(
                                 <td className="px-4 py-4 text-center">
                                     <Link
                                         href={`/equipe/${equipeId}/projeto/${projeto.id}`}
-                                        className="inline-flex items-center justify-center p-2 text-indigo-600 hover:bg-indigo-50 rounded transition-colors"
+                                        className="inline-flex items-center justify-center p-2 text-indigo-400 hover:bg-indigo-50 rounded transition-colors"
                                         title="Abrir Kanban do Projeto"
                                     >
                                         <ExternalLink size={16} />

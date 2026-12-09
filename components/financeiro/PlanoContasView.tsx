@@ -138,7 +138,7 @@ export default function PlanoContasView({ contas: contasIniciais }: Props) {
 
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-          <div className="bg-surface border border-border rounded-xl p-6 w-full max-w-sm shadow-2xl">
+          <div className="bg-surface border border-border rounded-2xl p-6 w-full max-w-sm shadow-2xl">
             <h2 className="text-lg font-bold mb-4">{editando ? 'Editar Conta' : 'Nova Conta'}</h2>
             <form onSubmit={handleSubmit} className="space-y-4">
               {editando && <input type="hidden" name="id" value={editando.id} />}

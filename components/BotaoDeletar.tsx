@@ -45,7 +45,7 @@ export default function BotaoDeletar({
             <button 
                 disabled={disabled || loading}
                 onClick={(e) => { e.stopPropagation(); setModalAberto(true); }}
-                className={`text-red-500 hover:text-red-600 text-sm font-medium px-2 hover:underline disabled:opacity-50 ${className || ''}`}
+                className={`text-red-500 hover:text-red-400 text-sm font-medium px-2 hover:underline disabled:opacity-50 ${className || ''}`}
             >
                 {texto}
             </button>

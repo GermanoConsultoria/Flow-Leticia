@@ -45,9 +45,9 @@ export default function CardKanban({ tarefa, usuarios, projetos, usuarioId }: Ca
   }
 
   const corPrioridade = {
-    ALTA: 'bg-red-100 text-red-700 border-red-200',
-    MEDIA: 'bg-orange-100 text-orange-700 border-orange-200',
-    BAIXA: 'bg-green-100 text-green-700 border-green-200'
+    ALTA: 'bg-red-100 text-red-300 border-red-200',
+    MEDIA: 'bg-orange-100 text-orange-300 border-orange-200',
+    BAIXA: 'bg-green-100 text-green-300 border-green-200'
   }
 
   return (
@@ -55,17 +55,17 @@ export default function CardKanban({ tarefa, usuarios, projetos, usuarioId }: Ca
       <div
         ref={dragRef as unknown as React.LegacyRef<HTMLDivElement>}
         onClick={() => setIsModalOpen(true)}
-        className={`bg-surface p-3 rounded-lg shadow-sm border border-border cursor-pointer hover:shadow-md transition-all group relative ${isDragging ? 'opacity-50' : 'opacity-100'} ${tarefa.concluida ? 'bg-surface/50' : ''}`}
+        className={`bg-surface p-3 rounded-2xl border border-border cursor-pointer shadow-[0_1px_0_rgba(255,255,255,0.05)_inset] hover:bg-white/[0.07] hover:border-white/15 hover:shadow-[0_18px_40px_-22px_rgba(236,72,153,0.75)] transition-all duration-200 group relative ${isDragging ? 'opacity-50' : 'opacity-100'} ${tarefa.concluida ? 'bg-surface/50' : ''}`}
       >
         <div className="flex justify-between items-start mb-1">
           <div className="flex items-center gap-1">
             {/* Badge de Prioridade */}
-            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${corPrioridade[tarefa.prioridade.nome as keyof typeof corPrioridade] || 'bg-surface/50 text-gray-600'}`}>
+            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${corPrioridade[tarefa.prioridade.nome as keyof typeof corPrioridade] || 'bg-surface/50 text-gray-400'}`}>
               {tarefa.prioridade.nome}
             </span>
             {/* Badge de Formato */}
             {tarefa.formato && (
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border bg-purple-100 text-purple-700 border-purple-200">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border bg-purple-100 text-purple-300 border-purple-200">
                 {tarefa.formato}
               </span>
             )}
@@ -83,7 +83,7 @@ export default function CardKanban({ tarefa, usuarios, projetos, usuarioId }: Ca
         {/* --- NOME DO PROJETO --- */}
         {tarefa.projeto && (
            <div className="mb-1">
-             <span className="text-[10px] font-semibold text-indigo-500 uppercase tracking-wide truncate block">
+             <span className="text-[10px] font-semibold text-pink-300 uppercase tracking-wide truncate block">
                {tarefa.projeto.nome}
              </span>
            </div>
@@ -114,7 +114,7 @@ export default function CardKanban({ tarefa, usuarios, projetos, usuarioId }: Ca
                 onClick={(e) => { e.stopPropagation(); setTarefaParaConcluir(true) }}
                 disabled={isPending}
                 title="Finalizar tarefa"
-                className="opacity-0 group-hover:opacity-100 transition-opacity text-[10px] font-bold px-2 py-0.5 rounded bg-green-100 text-green-700 hover:bg-green-200 border border-green-200 disabled:opacity-50"
+                className="opacity-0 group-hover:opacity-100 transition-opacity text-[10px] font-bold px-2 py-0.5 rounded bg-green-100 text-green-300 hover:bg-green-200 border border-green-200 disabled:opacity-50"
               >
                 ✓ Finalizar
               </button>
@@ -122,7 +122,7 @@ export default function CardKanban({ tarefa, usuarios, projetos, usuarioId }: Ca
 
             {/* Avatar Responsável */}
             {tarefa.usuario ? (
-               <div className="w-6 h-6 rounded-full bg-indigo-100 flex items-center justify-center text-[10px] font-bold text-indigo-700 border border-indigo-200" title={tarefa.usuario.nome}>
+               <div className="w-6 h-6 rounded-full bg-indigo-100 flex items-center justify-center text-[10px] font-bold text-indigo-300 border border-indigo-200" title={tarefa.usuario.nome}>
                  {tarefa.usuario.nome.substring(0, 2).toUpperCase()}
                </div>
             ) : (

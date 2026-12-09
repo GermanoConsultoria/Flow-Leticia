@@ -129,19 +129,19 @@ export default function GerenciadorPacotes({ equipe }: { equipe: EquipeCompleta 
 
     return (
         <DndProvider backend={HTML5Backend}>
-            <div className="bg-surface border border-border p-6 rounded-xl shadow-sm mt-8">
+            <div className="bg-surface border border-border p-6 rounded-2xl shadow-[var(--shadow-glass)] mt-8">
                 <div className="flex justify-between items-center mb-6">
                     <h2 className="text-sm font-bold text-gray-500 uppercase tracking-wide flex items-center gap-2">
                         <Package size={16}/> Pacotes de Tarefas (Templates)
                     </h2>
-                    <span className="bg-indigo-100 text-indigo-600 px-2 py-0.5 rounded-full text-xs font-bold">{pacotes.length}</span>
+                    <span className="bg-indigo-100 text-indigo-400 px-2 py-0.5 rounded-full text-xs font-bold">{pacotes.length}</span>
                 </div>
                 <p className="text-xs text-text-muted mb-6">
                     Crie grupos de tarefas padrão. <strong>Arraste as tarefas para reordenar ou mover para outro pacote.</strong>
                 </p>
 
                 {/* FORMULÁRIO DE CRIAR PACOTE */}
-                <form action={criarPacoteTemplate} className="flex gap-3 mb-8 bg-background p-4 rounded-lg border border-border">
+                <form action={criarPacoteTemplate} className="flex gap-3 mb-8 bg-white/[0.03] p-4 rounded-2xl border border-border">
                     <input type="hidden" name="equipeId" value={equipe.id} />
                     <div className="flex-1 space-y-3">
                         <input name="nome" placeholder="Nome do Pacote (Ex: Implantação Básica)" className="w-full bg-transparent border-b border-border px-2 py-1 outline-none focus:border-indigo-500 text-foreground font-medium text-sm transition-colors" required />
@@ -202,7 +202,7 @@ function DropZonePacote({ pacote, equipeId, moverTarefa, salvarOrdemNoBanco }: D
     drop(ref)
 
     return (
-        <div ref={ref} className={`border rounded-xl overflow-hidden bg-background transition-colors ${isOver ? 'border-indigo-500 bg-indigo-50/10' : 'border-border'}`}>
+        <div ref={ref} className={`border rounded-xl overflow-hidden bg-white/[0.03] transition-colors ${isOver ? 'border-indigo-500 bg-indigo-50/10' : 'border-border'}`}>
             <div className="bg-surface-highlight/30 px-4 py-3 flex justify-between items-center border-b border-border">
                 <div>
                     <h3 className="font-bold text-primary-hover text-m">{pacote.nome}</h3>

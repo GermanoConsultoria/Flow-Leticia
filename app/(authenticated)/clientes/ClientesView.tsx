@@ -101,7 +101,7 @@ export default function ClientesView({ clientesIniciais }: Props) {
       </div>
 
       {/* TABELA */}
-      <div className="bg-surface border border-border rounded-xl overflow-hidden">
+      <div className="bg-surface border border-border rounded-2xl overflow-hidden">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border bg-surface-highlight/30">

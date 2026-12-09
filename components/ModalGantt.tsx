@@ -1,8 +1,16 @@
 'use client'
 
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { BarChart2, Printer, X } from 'lucide-react'
-import GanttProjeto from './GanttProjeto'
+import dynamic from 'next/dynamic'
+
+// recharts (~100 KB gz) só é baixado quando o usuário abre o Gantt — antes entrava no bundle
+// de toda página de projeto, mesmo com o modal fechado.
+const GanttProjeto = dynamic(() => import('./GanttProjeto'), {
+  ssr: false,
+  loading: () => <div className="skeleton h-64 w-full" />,
+})
 import { formatarDataBR } from '@/lib/date'
 
 type Etapa = {
@@ -31,15 +39,18 @@ export default function ModalGantt({ nomeProjeto, etapas, dataInicioProjeto, dat
       <button
         onClick={() => setIsOpen(true)}
         title="Visualizar Gráfico Gantt"
-        className="flex items-center gap-1.5 px-3 py-2 text-sm font-bold text-indigo-600 border border-indigo-200 rounded-lg hover:bg-indigo-50 transition-colors"
+        className="flex items-center gap-1.5 px-3 py-2 text-sm font-bold text-indigo-400 border border-indigo-200 rounded-lg hover:bg-indigo-50 transition-colors"
       >
         <BarChart2 size={15} />
         Gantt
       </button>
 
-      {isOpen && (
+      {/* Portal: o modal sai do header do projeto (que pode ter sticky/blur) e cobre a tela toda.
+          Vai para dentro do .flow-shell (sem transform) para manter as tintas do tema; o
+          fallback é o body. Só renderiza após o clique, então nunca roda no servidor. */}
+      {isOpen && createPortal(
         <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm print:bg-white print:inset-auto print:p-0">
-          <div className="bg-surface rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col print:shadow-none print:rounded-none print:max-h-none print:w-full">
+          <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col print:shadow-none print:rounded-none print:max-h-none print:w-full">
 
             <div className="px-6 py-4 border-b border-border flex justify-between items-center print:hidden">
               <h3 className="font-bold text-foreground flex items-center gap-2">
@@ -49,11 +60,11 @@ export default function ModalGantt({ nomeProjeto, etapas, dataInicioProjeto, dat
               <div className="flex items-center gap-2">
                 <button
                   onClick={handlePrint}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold text-gray-600 border border-border rounded-lg hover:bg-surface-highlight transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold text-gray-400 border border-border rounded-lg hover:bg-surface-highlight transition-colors"
                 >
                   <Printer size={14} /> Imprimir / PDF
                 </button>
-                <button onClick={() => setIsOpen(false)} className="text-gray-400 hover:text-gray-600 p-1">
+                <button onClick={() => setIsOpen(false)} className="text-gray-400 hover:text-white p-1">
                   <X size={18} />
                 </button>
               </div>
@@ -83,7 +94,7 @@ export default function ModalGantt({ nomeProjeto, etapas, dataInicioProjeto, dat
                   {dataPrevistaEntrega && (
                     <div>
                       <p className="text-[10px] text-text-muted uppercase font-bold">Previsão de Entrega</p>
-                      <p className="text-sm font-bold text-indigo-600">{formatarDataBR(dataPrevistaEntrega)}</p>
+                      <p className="text-sm font-bold text-indigo-400">{formatarDataBR(dataPrevistaEntrega)}</p>
                     </div>
                   )}
                 </div>
@@ -97,7 +108,8 @@ export default function ModalGantt({ nomeProjeto, etapas, dataInicioProjeto, dat
               />
             </div>
           </div>
-        </div>
+        </div>,
+        document.querySelector('.flow-shell') ?? document.body
       )}
     </>
   )

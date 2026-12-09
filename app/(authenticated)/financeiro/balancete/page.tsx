@@ -1,5 +1,4 @@
-import { prisma } from '@/lib/prisma'
-import { auth } from '@/auth'
+import { getSessao, buscarUsuarioPorEmail } from '@/lib/sessao'
 import { redirect } from 'next/navigation'
 import { getBalancete } from '@/app/actions'
 import BalanceteView from '@/components/financeiro/BalanceteView'
@@ -11,10 +10,10 @@ export default async function BalancetePage({
 }: {
   searchParams: Promise<{ inicio?: string; fim?: string }>
 }) {
-  const session = await auth()
+  const session = await getSessao()
   if (!session?.user?.email) redirect('/login')
 
-  const usuario = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+  const usuario = await buscarUsuarioPorEmail(session.user.email)
   if (!usuario) redirect('/login')
 
   const params = await searchParams

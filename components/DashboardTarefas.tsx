@@ -7,6 +7,7 @@ import ModalConclusao from './ModalConclusao'
 import { concluirTarefaComComentario } from '@/app/actions'
 import type { TarefaComRelacoes, UsuarioBasico, ProjetoComColunas } from '@/types'
 import { parseDateLocal, labelVencimento, extrairHoraBRT } from '@/lib/date'
+import { FadeSwap } from './ui/glass'
 
 interface Props {
   tarefas: TarefaComRelacoes[]
@@ -53,9 +54,9 @@ export default function DashboardTarefas({ tarefas, usuarioNome, usuarioId, proj
   const getPriorityColor = (p: { id: number; nome: string } | number | string | null | undefined) => {
     const id = typeof p === 'object' ? p?.id : p;
     
-    if(id === 3 || p === 'ALTA') return 'bg-red-100 text-red-700'
-    if(id === 2 || p === 'MEDIA') return 'bg-orange-100 text-orange-700'
-    return 'bg-green-100 text-green-700'
+    if(id === 3 || p === 'ALTA') return 'bg-red-100 text-red-300'
+    if(id === 2 || p === 'MEDIA') return 'bg-orange-100 text-orange-300'
+    return 'bg-green-100 text-green-300'
   }
 
   // --- LÓGICA DE ABRIR O MODAL DE CONCLUSÃO ---
@@ -82,43 +83,49 @@ export default function DashboardTarefas({ tarefas, usuarioNome, usuarioId, proj
   }
 
   return (
-    <div className="bg-surface rounded-2xl border border-border shadow-sm overflow-hidden flex flex-col h-[500px]">
+    // Sem transform/whileHover aqui: o card renderiza modais (position: fixed) dentro dele.
+    <div className="glass-card rounded-3xl overflow-hidden flex flex-col h-[500px]">
         {/* HEADER */}
-        <div className="p-5 border-b border-gray-100 flex flex-col gap-4 bg-surface/50/50 min-h-[105px] justify-center">
+        <div className="p-5 border-b border-white/[0.07] flex flex-col gap-4 min-h-[105px] justify-center">
             <div className="flex justify-between items-center">
                 <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold">
+                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-pink-400 to-fuchsia-700 text-white flex items-center justify-center text-sm font-bold shadow-[0_4px_14px_-4px_rgba(236,72,153,0.8)]">
                         {usuarioNome.substring(0,2).toUpperCase()}
                     </div>
                     <h2 className="font-bold text-foreground">Minhas Tarefas</h2>
                 </div>
-                <Link href={`/equipe/${equipeAtualId}/minhas-tarefas`} className="text-xs font-medium text-gray-400 hover:text-indigo-600">Expandir</Link>
+                <Link href={`/equipe/${equipeAtualId}/minhas-tarefas`} className="rounded-full border border-white/[0.08] bg-white/[0.04] px-3 py-1 text-xs font-medium text-gray-300 transition-colors hover:bg-white/[0.08] hover:text-white">Expandir</Link>
             </div>
 
             {/* ABAS */}
-            <div className="flex gap-4 text-sm font-medium border-b border-border">
+            <div role="tablist" className="inline-flex w-max gap-1 rounded-full bg-black/20 p-1 text-sm font-medium">
                 <button 
+                    role="tab"
+                    aria-selected={abaAtiva === 'PROXIMAS'}
                     onClick={() => setAbaAtiva('PROXIMAS')}
-                    className={`pb-2 transition-all flex items-center gap-2 ${abaAtiva === 'PROXIMAS' ? 'text-indigo-600 border-b-2 border-indigo-600' : 'text-gray-500 hover:text-gray-700'}`}
+                    className={`rounded-full px-3 py-1.5 transition-all flex items-center gap-2 ${abaAtiva === 'PROXIMAS' ? 'bg-white/[0.12] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]' : 'text-gray-400 hover:text-white'}`}
                 >
                     Próximas
-                    {tarefasProximas.length > 0 && <span className="text-[10px] bg-indigo-100 text-indigo-600 px-1.5 rounded-full">{tarefasProximas.length}</span>}
+                    {tarefasProximas.length > 0 && <span className="text-[10px] bg-pink-500/25 text-pink-200 px-1.5 rounded-full tabular-nums">{tarefasProximas.length}</span>}
                 </button>
                 <button 
+                    role="tab"
+                    aria-selected={abaAtiva === 'ATRASADAS'}
                     onClick={() => setAbaAtiva('ATRASADAS')}
-                    className={`pb-2 transition-all flex items-center gap-2 ${abaAtiva === 'ATRASADAS' ? 'text-red-600 border-b-2 border-red-600' : 'text-gray-500 hover:text-gray-700'}`}
+                    className={`rounded-full px-3 py-1.5 transition-all flex items-center gap-2 ${abaAtiva === 'ATRASADAS' ? 'bg-red-500/15 text-red-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]' : 'text-gray-400 hover:text-white'}`}
                 >
                     Atrasadas
-                    {tarefasAtrasadas.length > 0 && <span className="text-[10px] bg-red-100 text-red-600 px-1.5 rounded-full">{tarefasAtrasadas.length}</span>}
+                    {tarefasAtrasadas.length > 0 && <span className="text-[10px] bg-red-500/25 text-red-200 px-1.5 rounded-full tabular-nums">{tarefasAtrasadas.length}</span>}
                 </button>
             </div>
         </div>
 
         {/* LISTA */}
         <div className="flex-1 overflow-y-auto p-2">
+            <FadeSwap id={abaAtiva} className="h-full">
             {listaAtual.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-gray-400">
-                    <div className="mb-3 p-4 bg-surface/50 rounded-full">
+                    <div className="mb-3 p-4 bg-white/[0.05] border border-white/10 rounded-full">
                         <svg className="w-8 h-8 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                         </svg>
@@ -136,7 +143,7 @@ export default function DashboardTarefas({ tarefas, usuarioNome, usuarioId, proj
                         key={t.id} 
                         // --- CLIQUE PARA ABRIR O MODAL DE EDIÇÃO ---
                         onClick={() => setTarefaSelecionada(t)}
-                        className="flex items-center gap-3 p-3 hover:bg-surface/50 rounded-xl transition-colors group cursor-pointer border border-transparent hover:border-gray-100"
+                        className="flex items-center gap-3 p-3 hover:bg-white/[0.05] rounded-2xl transition-colors group cursor-pointer border border-transparent hover:border-white/[0.08]"
                     >
                         {/* --- CÍRCULO DE CONCLUSÃO (ESQUERDA) --- */}
                         <div 
@@ -151,7 +158,7 @@ export default function DashboardTarefas({ tarefas, usuarioNome, usuarioId, proj
                             <p className="text-sm font-medium text-foreground truncate">{t.titulo}</p>
                             <p className="text-[10px] text-gray-400 uppercase font-bold tracking-wider truncate flex items-center gap-1">
                                 {t.projeto?.nome || 'Sem projeto'} • 
-                                <span className={abaAtiva === 'ATRASADAS' ? "text-red-500 font-bold" : (formatarDataAmigavel(t.dt_vencimento) === 'Hoje' ? "text-green-600 font-bold" : "")}>
+                                <span className={abaAtiva === 'ATRASADAS' ? "text-red-500 font-bold" : (formatarDataAmigavel(t.dt_vencimento) === 'Hoje' ? "text-green-400 font-bold" : "")}>
                                     {formatarDataAmigavel(t.dt_vencimento)}{extrairHoraBRT(t.dt_vencimento) ? ` ${extrairHoraBRT(t.dt_vencimento)}` : ''}
                                 </span>
                             </p>
@@ -164,6 +171,7 @@ export default function DashboardTarefas({ tarefas, usuarioNome, usuarioId, proj
                 ))}
                 </div>
             )}
+            </FadeSwap>
         </div>
 
         {/* MODAL DE EDIÇÃO */}

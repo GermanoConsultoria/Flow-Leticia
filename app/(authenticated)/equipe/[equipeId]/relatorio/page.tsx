@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma'
-import { auth } from '@/auth'
+import { getSessao, buscarUsuarioPorEmail } from '@/lib/sessao'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { FileText, ExternalLink } from 'lucide-react'
@@ -28,19 +28,21 @@ export default async function RelatorioPage(props: {
     ? (Array.isArray(rawE) ? rawE : [rawE])
     : null
 
-  const session = await auth()
+  const session = await getSessao()
   if (!session?.user?.email) redirect('/login')
 
-  const usuarioLogado = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+  const usuarioLogado = await buscarUsuarioPorEmail(session.user.email)
   if (!usuarioLogado) redirect('/login')
 
-  const equipe = await prisma.equipe.findUnique({ where: { id: equipeId } })
+  // Equipe e lista de projetos (para os filtros) em paralelo — antes eram sequenciais.
+  const [equipe, todosProjetosDaEquipe] = await Promise.all([
+    prisma.equipe.findUnique({ where: { id: equipeId } }),
+    prisma.projeto.findMany({
+      where: { equipe_id: equipeId, ativo: true },
+      select: { id: true, nome: true }
+    }),
+  ])
   if (!equipe) redirect('/')
-
-  const todosProjetosDaEquipe = await prisma.projeto.findMany({
-    where: { equipe_id: equipeId, ativo: true },
-    select: { id: true, nome: true }
-  })
 
   // Filtros de projetos
   const where: Prisma.ProjetoWhereInput = { equipe_id: equipeId, ativo: true }
@@ -91,11 +93,11 @@ export default async function RelatorioPage(props: {
   const hoje = hojeNoFusoBrasil()
 
   return (
-    <div className="flex flex-col h-full bg-background overflow-hidden">
+    <div className="flex flex-col h-full overflow-hidden">
       <header className="px-8 py-6 bg-surface border-b border-border flex justify-between items-center sticky top-0 z-20 shrink-0 print:hidden">
         <div>
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-3">
-            <FileText className="text-indigo-600" />
+            <FileText className="text-indigo-400" />
             Relatório de Projetos: {equipe.nome}
           </h1>
           <p className="text-text-muted text-sm mt-1">Projetos como linhas, etapas como colunas.</p>
@@ -195,7 +197,7 @@ export default async function RelatorioPage(props: {
                 </th>
                 {/* Colunas dinâmicas de etapa */}
                 {etapasVisiveis.map(etapa => (
-                  <th key={etapa} className="px-4 py-3 text-xs font-bold text-indigo-600 uppercase tracking-wide whitespace-nowrap min-w-[200px] border-l border-border/50 text-center">
+                  <th key={etapa} className="px-4 py-3 text-xs font-bold text-indigo-400 uppercase tracking-wide whitespace-nowrap min-w-[200px] border-l border-border/50 text-center">
                     <span className="block">{etapa}</span>
                     <div className="flex items-center justify-center gap-2 mt-0.5 normal-case font-normal text-[10px]">
                       <span className="text-emerald-500">início</span>
@@ -221,7 +223,7 @@ export default async function RelatorioPage(props: {
                         <span className="font-bold text-foreground">{projeto.nome}</span>
                         <Link
                           href={`/equipe/${equipeId}/projeto/${projeto.id}`}
-                          className="text-indigo-400 hover:text-indigo-600 opacity-0 group-hover:opacity-100 transition-opacity print:hidden"
+                          className="text-indigo-400 hover:text-indigo-300 opacity-0 group-hover:opacity-100 transition-opacity print:hidden"
                           title="Abrir projeto"
                         >
                           <ExternalLink size={13} />

@@ -126,7 +126,7 @@ export default function ModalLancamento({ tipo, planoContas, lancamento, onClose
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-      <div className="bg-surface border border-border rounded-xl w-full max-w-lg shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div className="bg-surface border border-border rounded-2xl w-full max-w-lg shadow-2xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between p-5 border-b border-border sticky top-0 bg-surface">
           <h2 className="text-lg font-bold">
             {lancamento ? 'Editar' : 'Nova'} {labelTipo}

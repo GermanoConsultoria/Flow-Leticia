@@ -146,11 +146,11 @@ export default function RecursosView({ equipeId, equipeNome, recursosIniciais, r
   }
 
   return (
-    <div className="flex flex-col h-full bg-background overflow-hidden">
+    <div className="flex flex-col h-full overflow-hidden">
       <header className="px-8 py-6 bg-surface border-b border-border flex justify-between items-center sticky top-0 z-20 shrink-0">
         <div>
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-3">
-            <Link2 className="text-indigo-600" />
+            <Link2 className="text-indigo-400" />
             Recursos da Implantação: {equipeNome}
           </h1>
           <p className="text-text-muted text-sm mt-1">Links e documentações essenciais para a equipe.</p>
@@ -194,7 +194,7 @@ export default function RecursosView({ equipeId, equipeNome, recursosIniciais, r
                     .map(recurso => (
                       <div
                         key={recurso.id}
-                        className="bg-surface border border-border rounded-xl p-4 flex flex-col gap-3 hover:border-indigo-300 hover:shadow-md transition-all group"
+                        className="bg-surface border border-border rounded-2xl p-4 flex flex-col gap-3 hover:border-indigo-300 hover:shadow-md transition-all group"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
@@ -212,7 +212,7 @@ export default function RecursosView({ equipeId, equipeNome, recursosIniciais, r
                           </div>
                           {podeEditar && (
                             <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
-                              <button onClick={() => abrirEdicao(recurso)} className="p-1 text-gray-400 hover:text-indigo-600 rounded transition-colors" title="Editar">
+                              <button onClick={() => abrirEdicao(recurso)} className="p-1 text-gray-400 hover:text-indigo-400 rounded transition-colors" title="Editar">
                                 <Pencil size={13} />
                               </button>
                               <button onClick={() => handleExcluir(recurso.id)} disabled={isPending} className="p-1 text-gray-400 hover:text-red-500 rounded transition-colors" title="Excluir">
@@ -230,7 +230,7 @@ export default function RecursosView({ equipeId, equipeNome, recursosIniciais, r
                           href={recurso.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="mt-auto flex items-center gap-1.5 text-xs font-bold text-indigo-600 hover:text-indigo-800 transition-colors"
+                          className="mt-auto flex items-center gap-1.5 text-xs font-bold text-indigo-400 hover:text-indigo-200 transition-colors"
                         >
                           {recurso.tipo === 'ARQUIVO'
                             ? <><Download size={12} /> Baixar Arquivo</>
@@ -249,10 +249,10 @@ export default function RecursosView({ equipeId, equipeNome, recursosIniciais, r
       {/* MODAL CRIAR / EDITAR */}
       {modalAberto && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-surface rounded-xl shadow-2xl w-full max-w-md overflow-hidden">
+          <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
             <div className="px-6 py-4 border-b border-border flex justify-between items-center">
               <h3 className="font-bold text-foreground">{editando ? 'Editar Recurso' : 'Novo Recurso'}</h3>
-              <button onClick={fecharModal} className="text-gray-400 hover:text-gray-600">✕</button>
+              <button onClick={fecharModal} className="text-gray-400 hover:text-white">✕</button>
             </div>
 
             <form onSubmit={handleSalvar} className="p-6 space-y-4">
@@ -264,7 +264,7 @@ export default function RecursosView({ equipeId, equipeNome, recursosIniciais, r
                   <button
                     type="button"
                     onClick={() => { setTipo('LINK'); setArquivoUrl(''); setArquivoNome('') }}
-                    className={`flex-1 flex items-center justify-center gap-2 py-2 text-xs font-bold rounded-md transition-colors ${tipo === 'LINK' ? 'bg-surface shadow-sm text-indigo-600 border border-border/50' : 'text-gray-500 hover:text-foreground'}`}
+                    className={`flex-1 flex items-center justify-center gap-2 py-2 text-xs font-bold rounded-md transition-colors ${tipo === 'LINK' ? 'bg-surface shadow-[var(--shadow-glass)] text-indigo-400 border border-border/50' : 'text-gray-500 hover:text-foreground'}`}
                   >
                     <ExternalLink size={13} /> Link Externo
                   </button>
@@ -312,13 +312,13 @@ export default function RecursosView({ equipeId, equipeNome, recursosIniciais, r
                     <div className="flex items-center gap-2 p-3 bg-green-50 border border-green-200 rounded-lg">
                       <span className="text-lg">📄</span>
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-bold text-green-700 truncate">{arquivoNome}</p>
-                        <p className="text-[10px] text-green-600">Arquivo enviado com sucesso</p>
+                        <p className="text-xs font-bold text-green-300 truncate">{arquivoNome}</p>
+                        <p className="text-[10px] text-green-400">Arquivo enviado com sucesso</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => { setArquivoUrl(''); setArquivoNome('') }}
-                        className="text-green-600 hover:text-red-500 text-xs font-bold"
+                        className="text-green-400 hover:text-red-500 text-xs font-bold"
                       >
                         Trocar
                       </button>

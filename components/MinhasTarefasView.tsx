@@ -21,6 +21,8 @@ import { DndProvider, useDrag, useDrop, useDragLayer } from 'react-dnd'
 import { HTML5Backend } from 'react-dnd-html5-backend'
 import type { TarefaComRelacoes, UsuarioBasico, ProjetoComColunas, ColunaBasica } from '@/types'
 import { extrairDataYMD, formatarDataBR, hojeNoFusoBrasil, parseDateLocal, extrairHoraBRT } from '@/lib/date'
+import { List, KanbanSquare, CalendarDays, Search } from 'lucide-react'
+import { GlassTabs, FadeSwap } from './ui/glass'
 
 interface Props {
   tarefasIniciais: TarefaComRelacoes[]
@@ -103,7 +105,7 @@ const KanbanBoardContainer = ({ children }: { children: React.ReactNode }) => {
     return (
         <div 
             ref={ref}
-            className="h-full overflow-x-auto overflow-y-hidden flex gap-4 pb-2 custom-scrollbar"
+            className="kanban-scroll h-full overflow-x-auto overflow-y-hidden flex gap-4 pb-2 custom-scrollbar"
         >
             {children}
         </div>
@@ -243,34 +245,34 @@ export default function MinhasTarefasView({
       <div className="flex flex-col h-full">
         
         {/* BARRA DE CONTROLE */}
-        <div className="bg-surface p-4 rounded-xl border border-border shadow-sm mb-6 flex flex-col xl:flex-row gap-4 justify-between items-center flex-shrink-0">
+        <div className="glass-card p-4 rounded-2xl mb-6 flex flex-col xl:flex-row gap-4 justify-between items-center flex-shrink-0">
           <div className="flex flex-col md:flex-row gap-3 w-full xl:w-auto flex-1 flex-wrap">
               <div className="relative flex-1 min-w-[200px]">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted">🔍</span>
-                  <input type="text" placeholder="Buscar tarefa..." className="w-full pl-9 pr-4 py-2 bg-surface border border-border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm text-foreground placeholder-text-muted"
+                  <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted" />
+                  <input type="text" placeholder="Buscar tarefa..." className="w-full pl-10 pr-4 py-2 border border-border rounded-full focus:ring-2 focus:ring-pink-500/60 outline-none text-sm text-foreground placeholder-text-muted"
                       value={busca} onChange={(e) => setBusca(e.target.value)} />
               </div>
-              <select className="px-3 py-2 border border-border rounded-lg outline-none bg-surface text-sm text-foreground"
+              <select className="px-4 py-2 border border-border rounded-full outline-none focus:ring-2 focus:ring-pink-500/60 text-sm text-foreground"
                   value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
                   <option value="TODOS">Todas (Status)</option>
                   <option value="PENDENTE">🕒 Pendentes</option>
                   <option value="CONCLUIDA">✅ Concluídas</option>
               </select>
               {!esconderFiltroProjeto && (
-                  <select className="px-3 py-2 border border-border rounded-lg outline-none bg-surface text-sm text-foreground"
+                  <select className="px-4 py-2 border border-border rounded-full outline-none focus:ring-2 focus:ring-pink-500/60 text-sm text-foreground"
                       value={projetoId} onChange={(e) => setProjetoId(e.target.value)}>
                       <option value="">Todos os Projetos</option>
                       {listaProjetos.map(p => (<option key={p.id} value={p.id}>{p.nome}</option>))}
                   </select>
               )}
               {usuarios.length > 0 && (
-                  <select className="px-3 py-2 border border-border rounded-lg outline-none bg-surface text-sm text-foreground"
+                  <select className="px-4 py-2 border border-border rounded-full outline-none focus:ring-2 focus:ring-pink-500/60 text-sm text-foreground"
                       value={usuarioId} onChange={(e) => setUsuarioId(e.target.value)}>
                       <option value="">Todos Responsáveis</option>
                       {usuarios.map(u => (<option key={u.id} value={u.id}>{u.nome}</option>))}
                   </select>
               )}
-              <select className="px-3 py-2 border border-border rounded-lg outline-none bg-surface text-sm text-foreground"
+              <select className="px-4 py-2 border border-border rounded-full outline-none focus:ring-2 focus:ring-pink-500/60 text-sm text-foreground"
                   value={prioridadeFilter} onChange={(e) => setPrioridadeFilter(e.target.value)}>
                   <option value="">Todas Prioridades</option>
                   <option value="ALTA">Alta</option>
@@ -278,22 +280,29 @@ export default function MinhasTarefasView({
                   <option value="BAIXA">Baixa</option>
               </select>
           </div>
-          <div className="flex bg-surface-highlight p-1 rounded-lg flex-shrink-0 border border-border">
-              <button onClick={() => setView('LISTA')} className={`px-3 py-1.5 rounded-md text-sm font-medium transition-all ${view === 'LISTA' ? 'bg-surface text-indigo-400 shadow-sm' : 'text-text-muted hover:text-foreground'}`}>≣ Lista</button>
-              <button onClick={() => setView('QUADRO')} className={`px-3 py-1.5 rounded-md text-sm font-medium transition-all ${view === 'QUADRO' ? 'bg-surface text-indigo-400 shadow-sm' : 'text-text-muted hover:text-foreground'}`}>☷ Quadro</button>
-              <button onClick={() => setView('CALENDARIO')} className={`px-3 py-1.5 rounded-md text-sm font-medium transition-all ${view === 'CALENDARIO' ? 'bg-surface text-indigo-400 shadow-sm' : 'text-text-muted hover:text-foreground'}`}>📅 Calendário</button>
-          </div>
+          <GlassTabs
+              className="flex-shrink-0"
+              value={view}
+              onChange={setView}
+              items={[
+                  { value: 'LISTA', label: 'Lista', icon: List },
+                  { value: 'QUADRO', label: 'Quadro', icon: KanbanSquare },
+                  { value: 'CALENDARIO', label: 'Calendário', icon: CalendarDays },
+              ]}
+          />
         </div>
 
         {/* CONTEÚDO */}
         <div className="flex-1 min-h-0 overflow-hidden relative">
+          {/* Troca suave entre Lista/Quadro/Calendário e ao mudar filtros (só opacity + y). */}
+          <FadeSwap id={`${view}|${statusFilter}|${projetoId}|${usuarioId}|${prioridadeFilter}`} className="h-full">
           
           {/* MODO LISTA */}
           {view === 'LISTA' && (
-              <div className="h-full overflow-y-auto bg-surface rounded-xl border border-border shadow-sm custom-scrollbar-thin">
+              <div className="glass-card h-full overflow-y-auto rounded-2xl custom-scrollbar-thin">
                   {tarefasFiltradas.length === 0 ? <div className="p-10 text-center text-text-muted">Nenhuma tarefa encontrada.</div> : (
                       <table className="w-full text-left border-collapse">
-                          <thead className="bg-surface-highlight sticky top-0 z-10 text-xs uppercase text-text-muted font-semibold">
+                          <thead className="bg-[#1b1922]/95 sticky top-0 z-10 text-xs uppercase text-text-muted font-semibold">
                               <tr>
                                   <th className="p-4 border-b border-border w-10"></th>
                                   <th className="p-4 border-b border-border">Tarefa</th>
@@ -306,20 +315,20 @@ export default function MinhasTarefasView({
                           </thead>
                           <tbody className="divide-y divide-border">
                               {tarefasFiltradas.map(t => (
-                                  <tr key={t.id} className={`hover:bg-surface-highlight/20 transition-colors group ${t.concluida ? 'bg-surface-highlight/10' : ''}`}>
+                                  <tr key={t.id} className={`tabular-nums hover:bg-white/[0.04] transition-colors group ${t.concluida ? 'bg-surface-highlight/10' : ''}`}>
                                       <td className="p-4">
-                                          <input type="checkbox" checked={t.concluida} onChange={() => handleCheck(t.id, t.concluida, t.projeto_id)} className="w-4 h-4 rounded border-gray-400 text-indigo-600 focus:ring-indigo-500 cursor-pointer bg-surface" />
+                                          <input type="checkbox" checked={t.concluida} onChange={() => handleCheck(t.id, t.concluida, t.projeto_id)} className="w-4 h-4 rounded border-gray-400 text-indigo-400 focus:ring-indigo-500 cursor-pointer bg-surface" />
                                       </td>
                                       <td className="p-4 font-medium text-foreground"><span className={t.concluida ? "line-through text-text-muted" : ""}>{t.titulo}</span></td>
-                                      <td className="p-4 text-sm text-text-muted"><span className="bg-surface-highlight/50 px-2 py-1 rounded text-xs font-bold">{t.projeto?.nome}</span></td>
-                                      <td className="p-4 text-sm text-text-muted text-xs"><span className={`px-2 py-1 rounded border ${t.concluida ? 'bg-green-500/10 text-green-500 border-green-500/20' : 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20'}`}>{t.concluida ? 'Concluída' : (t.coluna?.nome || 'Backlog')}</span></td>
+                                      <td className="p-4 text-sm text-text-muted"><span className="bg-white/[0.06] px-2 py-1 rounded-full text-xs font-bold">{t.projeto?.nome}</span></td>
+                                      <td className="p-4 text-sm text-text-muted text-xs"><span className={`px-2 py-1 rounded-full border ${t.concluida ? 'bg-green-500/10 text-green-500 border-green-500/20' : 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20'}`}>{t.concluida ? 'Concluída' : (t.coluna?.nome || 'Backlog')}</span></td>
                                       <td className="p-4 text-sm text-text-muted">{formatarData(t.dt_vencimento) || '-'}{extrairHoraBRT(t.dt_vencimento) ? ` ${extrairHoraBRT(t.dt_vencimento)}` : ''}</td>
                                       <td className="p-4 text-center">
                                         <span className={`text-[10px] px-2 py-1 rounded-full font-bold border ${getPriorityColor(t.prioridade_id)}`}>
                                             {t.prioridade?.nome || 'Normal'}
                                         </span>
                                       </td>
-                                      <td className="p-4 text-center"><button onClick={() => setSelectedTarefa(t)} className="text-indigo-400 hover:underline text-sm font-medium">Abrir</button></td>
+                                      <td className="p-4 text-center"><button onClick={() => setSelectedTarefa(t)} className="rounded-full px-3 py-1 text-pink-300 hover:bg-pink-500/15 hover:text-pink-200 text-sm font-medium transition-colors">Abrir</button></td>
                                   </tr>
                               ))}
                           </tbody>
@@ -439,6 +448,7 @@ export default function MinhasTarefasView({
                   />
               </div>
           )}
+          </FadeSwap>
 
         </div>
         
@@ -601,17 +611,17 @@ function KanbanColumn({
     return (
         <div 
             ref={ref} 
-            className={`w-80 flex-shrink-0 flex flex-col bg-surface rounded-xl border max-h-full transition-all 
+            className={`w-80 flex-shrink-0 flex flex-col bg-white/[0.025] rounded-2xl border max-h-full transition-all duration-200
             ${isDraggingColumn ? 'opacity-50 border-dashed border-gray-400' : 'opacity-100'} 
-            ${isTarget ? 'ring-2 ring-indigo-500 border-indigo-500 bg-indigo-50' : 'border-border'}
-            ${isOverTask ? 'bg-indigo-500/10 border-indigo-500/30' : ''} 
+            ${isTarget ? 'ring-2 ring-pink-400/60 border-pink-400/50 bg-pink-500/10 shadow-[0_0_40px_-12px_rgba(236,72,153,0.7)]' : 'border-white/[0.07]'}
+            ${isOverTask ? 'bg-pink-500/10 border-pink-400/40 shadow-[0_0_40px_-12px_rgba(236,72,153,0.7)]' : ''} 
             ${isWarning ? 'bg-red-500/10 border-red-500/20' : ''}
             `}
         >
             <div
                 ref={dragColumn as unknown as React.LegacyRef<HTMLDivElement>}
-                className={`p-3 font-bold text-foreground text-sm border-b border-border rounded-t-xl
-                ${isWarning ? 'text-red-400' : 'bg-surface'}
+                className={`p-3 font-bold text-foreground text-sm border-b border-white/[0.07] rounded-t-2xl
+                ${isWarning ? 'text-red-400' : 'bg-white/[0.03]'}
                 ${onTrocarColuna ? 'cursor-grab active:cursor-grabbing hover:bg-gray-50' : ''}`}
             >
                 <div className="flex justify-between items-center">
@@ -769,9 +779,9 @@ function DraggableKanbanCard({ tarefa, index, moveCard, saveOrder, onCheck, onOp
 
     return (
         <div ref={ref as unknown as React.LegacyRef<HTMLDivElement>} onClick={() => onOpen(tarefa)}
-            className={`bg-surface p-3 rounded-lg border border-border shadow-sm hover:border-indigo-500/50 hover:shadow-md transition-all cursor-grab active:cursor-grabbing group relative ${isPending ? 'opacity-50' : ''} ${tarefa.concluida ? 'opacity-60 bg-surface-highlight/20' : ''} ${isDragging ? 'opacity-30' : ''}`}>
+            className={`bg-surface p-3 rounded-2xl border border-border shadow-[0_1px_0_rgba(255,255,255,0.05)_inset] hover:bg-white/[0.07] hover:border-white/15 hover:shadow-[0_18px_40px_-22px_rgba(236,72,153,0.75)] transition-all duration-200 cursor-grab active:cursor-grabbing group relative ${isPending ? 'opacity-50' : ''} ${tarefa.concluida ? 'opacity-60 bg-surface-highlight/20' : ''} ${isDragging ? 'opacity-30' : ''}`}>
             
-            <div className={`absolute left-0 top-0 bottom-0 w-1 rounded-l-lg ${tarefa.prioridade_id === 3 ? 'bg-red-500' : (tarefa.prioridade_id === 2 ? 'bg-orange-500' : 'bg-green-500')}`}></div>
+            <div className={`absolute left-0 top-2 bottom-2 w-1 rounded-full ${tarefa.prioridade_id === 3 ? 'bg-red-500' : (tarefa.prioridade_id === 2 ? 'bg-orange-500' : 'bg-green-500')}`}></div>
             
             <div className="pl-2">
                 <div className="flex justify-between items-start mb-1">
@@ -785,11 +795,11 @@ function DraggableKanbanCard({ tarefa, index, moveCard, saveOrder, onCheck, onOp
                             </span>
                         )}
                     </div>
-                    <input type="checkbox" checked={tarefa.concluida} onChange={() => onCheck(tarefa.id, tarefa.concluida, tarefa.projeto_id)} onClick={(e) => e.stopPropagation()} className="w-4 h-4 rounded border-gray-400 text-indigo-600 focus:ring-indigo-500 cursor-pointer bg-surface" />
+                    <input type="checkbox" checked={tarefa.concluida} onChange={() => onCheck(tarefa.id, tarefa.concluida, tarefa.projeto_id)} onClick={(e) => e.stopPropagation()} className="w-4 h-4 rounded border-gray-400 text-indigo-400 focus:ring-indigo-500 cursor-pointer bg-surface" />
                 </div>
                 <h4 className={`font-semibold text-foreground text-sm mb-2 leading-tight ${tarefa.concluida ? 'line-through text-text-muted' : ''}`}>{tarefa.titulo}</h4>
                 <div className="flex justify-between items-center text-xs text-text-muted border-t pt-2 border-border">
-                    <span className={tarefa.dt_vencimento ? "text-text-muted" : "text-gray-600"}>📅 {formatarData(tarefa.dt_vencimento) || 'S/ Data'}{extrairHoraBRT(tarefa.dt_vencimento) ? ` ${extrairHoraBRT(tarefa.dt_vencimento)}` : ''}</span>
+                    <span className={tarefa.dt_vencimento ? "text-text-muted" : "text-gray-400"}>📅 {formatarData(tarefa.dt_vencimento) || 'S/ Data'}{extrairHoraBRT(tarefa.dt_vencimento) ? ` ${extrairHoraBRT(tarefa.dt_vencimento)}` : ''}</span>
                     {tarefa.usuario && <div className="w-5 h-5 rounded-full bg-indigo-500/10 flex items-center justify-center text-[9px] font-bold text-indigo-400 border border-indigo-500/20" title={tarefa.usuario.nome}>{tarefa.usuario.nome.substring(0, 2).toUpperCase()}</div>}
                 </div>
             </div>

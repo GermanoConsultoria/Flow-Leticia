@@ -1,5 +1,5 @@
-import { auth } from '@/auth'
 import { prisma } from '@/lib/prisma'
+import { getSessao, buscarUsuarioPorEmail } from '@/lib/sessao'
 import { redirect } from 'next/navigation'
 import AuthenticatedLayout from '@/components/AuthenticatedLayout'
 
@@ -8,13 +8,11 @@ export default async function AuthenticatedRootLayout({
 }: {
   children: React.ReactNode
 }) {
-  const session = await auth()
+  const session = await getSessao()
   if (!session?.user?.email) redirect('/login')
 
-  const usuario = await prisma.usuario.findUnique({
-    where: { email: session.user.email },
-    include: { equipes: { include: { equipe: true } } }
-  })
+  // Memoizado por request (React cache): a página da mesma navegação reaproveita o resultado.
+  const usuario = await buscarUsuarioPorEmail(session.user.email)
 
   if (!usuario) redirect('/login')
 

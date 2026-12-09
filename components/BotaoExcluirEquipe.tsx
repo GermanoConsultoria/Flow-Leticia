@@ -27,7 +27,7 @@ export default function BotaoExcluirEquipe({ equipeId, nomeEquipe }: Props) {
     <div className="bg-red-50 border border-red-200/60 p-6 rounded-xl shadow-sm">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-            <h2 className="text-sm font-bold text-red-600 uppercase tracking-wide flex items-center gap-2 mb-1">
+            <h2 className="text-sm font-bold text-red-400 uppercase tracking-wide flex items-center gap-2 mb-1">
                 <AlertTriangle size={18} /> Zona de Perigo
             </h2>
             <p className="text-sm text-red-500">

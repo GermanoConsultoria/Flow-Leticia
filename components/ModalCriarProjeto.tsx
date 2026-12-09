@@ -45,11 +45,11 @@ export default function ModalCriarProjeto({ isOpen, onClose, equipeId }: Props) 
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in">
-      <div className="bg-surface rounded-xl shadow-2xl w-full max-w-lg overflow-hidden animate-in zoom-in-95">
+      <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden animate-in zoom-in-95">
         
         <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-surface/50">
           <h3 className="font-bold text-foreground">Criar Novo Projeto</h3>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">✕</button>
+          <button onClick={onClose} className="text-gray-400 hover:text-white">✕</button>
         </div>
 
         <form action={handleSubmit} className="p-6 space-y-5">
@@ -64,7 +64,7 @@ export default function ModalCriarProjeto({ isOpen, onClose, equipeId }: Props) 
             <button
               type="button"
               onClick={() => setIsTemplateOnblox(false)}
-              className={`flex-1 flex items-center justify-center gap-2 py-2 text-xs font-bold rounded-md transition-colors ${!isTemplateOnblox ? 'bg-white shadow-sm text-indigo-600 border border-border/50' : 'text-gray-500 hover:text-foreground'}`}
+              className={`flex-1 flex items-center justify-center gap-2 py-2 text-xs font-bold rounded-md transition-colors ${!isTemplateOnblox ? 'bg-white/[0.12] shadow-sm text-white border border-border/50' : 'text-gray-500 hover:text-foreground'}`}
             >
               <Layout size={14} /> Projeto em Branco
             </button>
@@ -121,12 +121,12 @@ export default function ModalCriarProjeto({ isOpen, onClose, equipeId }: Props) 
                     
                     {/* STATUS DO PROJETO */}
                     <div className="col-span-2">
-                        <label className="block text-xs font-bold text-gray-800 uppercase mb-1">Status do Projeto *</label>
+                        <label className="block text-xs font-bold text-gray-200 uppercase mb-1">Status do Projeto *</label>
                         <select 
                             name="status_cliente" 
                             value={statusSelecionado}
                             onChange={(e) => setStatusSelecionado(e.target.value)}
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none bg-background font-bold text-indigo-700"
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none bg-background font-bold text-indigo-300"
                         >
                             <option value="EM_ANDAMENTO">🟢 Em Andamento</option>
                             <option value="AGUARDANDO_ONBLOX">⏳ Aguardando Onblox</option>
@@ -140,20 +140,20 @@ export default function ModalCriarProjeto({ isOpen, onClose, equipeId }: Props) 
                     {/* MOTIVO DA PAUSA (Só aparece se estiver PAUSADO) */}
                     {statusSelecionado === 'PAUSADO' && (
                         <div className="col-span-2 animate-in fade-in zoom-in-95">
-                            <label className="block text-xs font-bold text-red-600 uppercase mb-1">Motivo da Pausa *</label>
+                            <label className="block text-xs font-bold text-red-400 uppercase mb-1">Motivo da Pausa *</label>
                             <textarea 
                                 name="motivo_pausa" 
                                 required 
                                 rows={2} 
                                 placeholder="Descreva por que o projeto está travado (ex: Aguardando servidor do cliente)..." 
-                                className="w-full border border-red-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-red-500 outline-none bg-red-50 text-red-900 resize-none" 
+                                className="w-full border border-red-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-red-500 outline-none bg-red-50 text-red-200 resize-none" 
                             />
                         </div>
                     )}
 
                     {/* PACOTE ONBLOX */}
                     <div className="col-span-2 sm:col-span-1">
-                      <label className="block text-xs font-bold text-gray-800 uppercase mb-1">Pacote Onblox *</label>
+                      <label className="block text-xs font-bold text-gray-200 uppercase mb-1">Pacote Onblox *</label>
                       <select name="pacote_onblox" required className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none bg-background text-foreground">
                           <option value="">Selecione...</option>
                           <option value="WMS + REMOTO">WMS + REMOTO</option>
@@ -167,7 +167,7 @@ export default function ModalCriarProjeto({ isOpen, onClose, equipeId }: Props) 
 
                     {/* INTEGRAÇÃO */}
                     <div className="col-span-2 sm:col-span-1">
-                      <label className="block text-xs font-bold text-gray-800 uppercase mb-1">Integração *</label>
+                      <label className="block text-xs font-bold text-gray-200 uppercase mb-1">Integração *</label>
                       <select name="tipo_integracao" required className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none bg-background text-foreground">
                           <option value="">Selecione...</option>
                           <option value="VIEW">VIEW</option>
@@ -178,7 +178,7 @@ export default function ModalCriarProjeto({ isOpen, onClose, equipeId }: Props) 
 
                     {/* ERP */}
                     <div className="col-span-2 sm:col-span-1">
-                      <label className="block text-xs font-bold text-gray-800 uppercase mb-1">ERP Principal *</label>
+                      <label className="block text-xs font-bold text-gray-200 uppercase mb-1">ERP Principal *</label>
                       <select 
                           name="erpSelect" 
                           required 
@@ -195,14 +195,14 @@ export default function ModalCriarProjeto({ isOpen, onClose, equipeId }: Props) 
 
                     {/* Acesso */}
                     <div className="col-span-2 sm:col-span-1">
-                      <label className="block text-xs font-bold text-gray-800 uppercase mb-1">Acesso Remoto</label>
+                      <label className="block text-xs font-bold text-gray-200 uppercase mb-1">Acesso Remoto</label>
                       <input name="dadosAcesso" type="text" placeholder="TV: 123 456 / Senha: abc" className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none bg-background text-foreground" />
                     </div>
 
                     {/* CAMPO CONDICIONAL DE ERP OUTRO */}
                     {erpSelecionado === 'Outro' && (
                         <div className="col-span-2 animate-in fade-in zoom-in-95">
-                            <label className="block text-xs font-bold text-gray-600 uppercase mb-1">Qual ERP? *</label>
+                            <label className="block text-xs font-bold text-gray-400 uppercase mb-1">Qual ERP? *</label>
                             <input name="erpPersonalizado" type="text" required placeholder="Digite o nome do ERP..." className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none bg-background text-foreground" />
                         </div>
                     )}
@@ -210,7 +210,7 @@ export default function ModalCriarProjeto({ isOpen, onClose, equipeId }: Props) 
 
                 {/* Aviso visual da automação */}
                 <div className="mt-4 p-3 bg-indigo-100/50 border border-indigo-200 rounded-lg">
-                    <p className="text-[11px] text-indigo-800 font-medium flex items-start gap-2">
+                    <p className="text-[11px] text-indigo-200 font-medium flex items-start gap-2">
                        <Rocket size={16} className="shrink-0 mt-0.5" />
                        As colunas MODELAGEM, CADASTROS BASICOS, GO LIVE DE PROCESSOS e ATIVIDADES DIA A DIA serão criadas automaticamente nesta ordem.
                     </p>
@@ -220,7 +220,7 @@ export default function ModalCriarProjeto({ isOpen, onClose, equipeId }: Props) 
             <div>
               <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Quais etapas este projeto terá?</label>
               {colunasDisponiveis.length === 0 ? (
-                  <div className="p-3 bg-yellow-50 text-yellow-700 text-xs rounded border border-yellow-100">
+                  <div className="p-3 bg-yellow-50 text-yellow-300 text-xs rounded border border-yellow-100">
                       ⚠️ Seu workspace ainda não tem colunas cadastradas. Vá em Gerenciar Colunas primeiro.
                   </div>
               ) : (
@@ -231,9 +231,9 @@ export default function ModalCriarProjeto({ isOpen, onClose, equipeId }: Props) 
                                   type="checkbox" 
                                   name="colunas" 
                                   value={col.id}
-                                  className="rounded text-indigo-600 focus:ring-indigo-500"
+                                  className="rounded text-indigo-400 focus:ring-indigo-500"
                               />
-                              <span className="text-sm text-gray-700">{col.nome}</span>
+                              <span className="text-sm text-gray-300">{col.nome}</span>
                           </label>
                       ))}
                   </div>
@@ -243,7 +243,7 @@ export default function ModalCriarProjeto({ isOpen, onClose, equipeId }: Props) 
           )}
 
           <div className="flex justify-end gap-3 pt-2 border-t mt-4">
-            <button type="button" onClick={onClose} className="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-surface/50 rounded-lg">Cancelar</button>
+            <button type="button" onClick={onClose} className="px-4 py-2 text-sm font-medium text-gray-400 hover:bg-surface/50 rounded-lg">Cancelar</button>
             <button type="submit" disabled={loading} className="px-4 py-2 text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg disabled:opacity-50 flex items-center gap-2">
               {loading ? 'Processando...' : (isTemplateOnblox ? <><Rocket size={16}/> Lançar Implantação</> : 'Criar Projeto')}
             </button>

@@ -9,6 +9,7 @@ import { gerarPdfCalendarioTarefas } from '@/lib/pdf-tarefas-calendario'
 import ModalPreviewPdf from '@/components/ModalPreviewPdf'
 import { FileDown } from 'lucide-react'
 import type { TarefaComRelacoes } from '@/types'
+import { GlassTabs } from './ui/glass'
 
 interface Props {
   tarefas: TarefaComRelacoes[]
@@ -150,31 +151,36 @@ export default function CalendarView({
   }
 
   return (
-    <div className="flex flex-col h-full bg-surface rounded-xl border border-border shadow-sm overflow-hidden">
+    <div className="flex flex-col h-full bg-surface rounded-2xl border border-border shadow-[var(--shadow-glass)] overflow-hidden">
       
       {/* HEADER */}
-      <div className="flex justify-between items-center p-4 border-b border-border bg-surface flex-shrink-0">
+      <div className="flex justify-between items-center p-4 border-b border-border flex-shrink-0">
         <div className="flex items-center gap-4">
             <h2 className="font-bold text-lg text-foreground min-w-[150px] capitalize">{modo === 'DIA' ? nomeDia : nomeMes}</h2>
             {enableNavigation && (
-                <div className="flex items-center bg-surface-highlight rounded-lg p-0.5 border border-border">
-                    <button onClick={() => mudarPeriodo(-1)} className="w-8 h-8 flex items-center justify-center hover:bg-surface rounded-md text-text-muted hover:text-foreground transition-colors">◀</button>
-                    <button onClick={irParaHoje} className="px-3 h-8 text-xs font-semibold hover:bg-surface rounded-md text-foreground transition-colors">Hoje</button>
-                    <button onClick={() => mudarPeriodo(1)} className="w-8 h-8 flex items-center justify-center hover:bg-surface rounded-md text-text-muted hover:text-foreground transition-colors">▶</button>
+                <div className="flex items-center bg-white/[0.04] rounded-full p-0.5 border border-border">
+                    <button onClick={() => mudarPeriodo(-1)} className="w-8 h-8 flex items-center justify-center hover:bg-white/[0.08] rounded-full text-text-muted hover:text-foreground transition-colors">◀</button>
+                    <button onClick={irParaHoje} className="px-3 h-8 text-xs font-semibold hover:bg-white/[0.08] rounded-full text-foreground transition-colors">Hoje</button>
+                    <button onClick={() => mudarPeriodo(1)} className="w-8 h-8 flex items-center justify-center hover:bg-white/[0.08] rounded-full text-text-muted hover:text-foreground transition-colors">▶</button>
                 </div>
             )}
         </div>
         <div className="flex items-center gap-3">
             {!fixedViewMode && (
-                <div className="flex bg-surface-highlight p-1 rounded-lg border border-border">
-                    <button onClick={() => setModo('DIA')} className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${modo === 'DIA' ? 'bg-surface text-indigo-400 shadow-sm' : 'text-text-muted hover:text-foreground'}`}>Dia</button>
-                    <button onClick={() => setModo('SEMANA')} className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${modo === 'SEMANA' ? 'bg-surface text-indigo-400 shadow-sm' : 'text-text-muted hover:text-foreground'}`}>Semana</button>
-                    <button onClick={() => setModo('MES')} className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${modo === 'MES' ? 'bg-surface text-indigo-400 shadow-sm' : 'text-text-muted hover:text-foreground'}`}>Mês</button>
-                </div>
+                <GlassTabs
+                    size="sm"
+                    value={modo}
+                    onChange={setModo}
+                    items={[
+                        { value: 'DIA', label: 'Dia' },
+                        { value: 'SEMANA', label: 'Semana' },
+                        { value: 'MES', label: 'Mês' },
+                    ]}
+                />
             )}
             <button
                 onClick={handleExportarPdf}
-                className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-foreground border border-border rounded-lg hover:bg-surface-highlight transition-colors"
+                className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-foreground border border-border rounded-full hover:bg-surface-highlight transition-colors"
                 title="Exportar PDF do período visível"
             >
                 <FileDown size={14} /> Exportar PDF
@@ -190,7 +196,7 @@ export default function CalendarView({
                     <div key={d} className="py-2 text-center text-xs font-semibold text-text-muted uppercase tracking-wider">{d}</div>
                 ))}
             </div>
-            <div className="grid grid-cols-7 flex-1 auto-rows-[minmax(120px,1fr)] overflow-y-auto bg-surface custom-scrollbar-dark">
+            <div className="grid grid-cols-7 flex-1 auto-rows-[minmax(120px,1fr)] overflow-y-auto custom-scrollbar-dark">
                 {diasRenderizados.map((dia, index) => {
                     if (!dia) return <div key={index} className="bg-surface-highlight/10 border-b border-r border-border min-h-[120px]" />
                     return <CalendarDayCell key={index} dia={dia} tarefas={getTarefasDoDia(dia)} onDrop={handleDropTarefa} onClickTask={abrirModal} viewMode="MES" />
@@ -201,7 +207,7 @@ export default function CalendarView({
 
       {/* MODO SEMANA / DIA */}
       {(modo === 'SEMANA' || modo === 'DIA') && (
-         <div className="flex h-full overflow-x-auto divide-x divide-border bg-surface custom-scrollbar-dark">
+         <div className="flex h-full overflow-x-auto divide-x divide-border custom-scrollbar-dark">
              {diasRenderizados.map((dia, index) => {
                  if (!dia) return null
                  return <CalendarDayCell key={index} dia={dia} tarefas={getTarefasDoDia(dia)} onDrop={handleDropTarefa} onClickTask={abrirModal} viewMode="SEMANA" />
@@ -236,7 +242,7 @@ function CalendarDayCell({ dia, tarefas, onDrop, onClickTask, viewMode }: Calend
     if (viewMode === 'MES') {
         return (
             <div ref={dropRef as unknown as React.LegacyRef<HTMLDivElement>} className={`border-b border-r border-border p-2 flex flex-col transition-colors ${bgClass}`}>
-                <span className={`text-xs font-medium w-6 h-6 flex items-center justify-center rounded-full mb-1 ${isHoje ? 'bg-indigo-600 text-white' : 'text-text-muted'}`}>{dia.getDate()}</span>
+                <span className={`text-xs font-medium w-6 h-6 flex items-center justify-center rounded-full mb-1 ${isHoje ? 'bg-pink-500 text-white shadow-[0_4px_14px_-4px_rgba(236,72,153,0.9)]' : 'text-text-muted'}`}>{dia.getDate()}</span>
                 <div className="space-y-1 overflow-y-auto custom-scrollbar-thin flex-1 max-h-[120px]">
                     {tarefas.map(t => <DraggableTaskPill key={t.id} tarefa={t} onClick={() => onClickTask(t)} />)}
                 </div>

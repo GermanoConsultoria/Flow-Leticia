@@ -1,27 +1,29 @@
 import { prisma } from '@/lib/prisma'
-import { auth } from '@/auth'
+import { getSessao, buscarUsuarioPorEmail } from '@/lib/sessao'
 import { redirect } from 'next/navigation'
 import LancamentosView from '@/components/financeiro/LancamentosView'
 
 export const dynamic = 'force-dynamic'
 
 export default async function ContasAReceberPage() {
-  const session = await auth()
+  const session = await getSessao()
   if (!session?.user?.email) redirect('/login')
 
-  const usuario = await prisma.usuario.findUnique({ where: { email: session.user.email } })
+  const usuario = await buscarUsuarioPorEmail(session.user.email)
   if (!usuario) redirect('/login')
 
-  const lancamentos = await prisma.lancamentoFinanceiro.findMany({
-    where: { workspace_id: usuario.workspace_id, tipo: 'RECEITA' },
-    include: { plano_contas: true, anexos: true, parciais: { orderBy: { dt_pagamento: 'asc' } } },
-    orderBy: { dt_vencimento: 'asc' },
-  })
-
-  const planoContas = await prisma.planoContas.findMany({
-    where: { workspace_id: usuario.workspace_id, tipo: 'RECEITA', ativo: true },
-    orderBy: { nome: 'asc' },
-  })
+  // Lançamentos e plano de contas não dependem um do outro: buscados em paralelo.
+  const [lancamentos, planoContas] = await Promise.all([
+    prisma.lancamentoFinanceiro.findMany({
+      where: { workspace_id: usuario.workspace_id, tipo: 'RECEITA' },
+      include: { plano_contas: true, anexos: true, parciais: { orderBy: { dt_pagamento: 'asc' } } },
+      orderBy: { dt_vencimento: 'asc' },
+    }),
+    prisma.planoContas.findMany({
+      where: { workspace_id: usuario.workspace_id, tipo: 'RECEITA', ativo: true },
+      orderBy: { nome: 'asc' },
+    }),
+  ])
 
   const lancamentosSerializados = lancamentos.map(l => ({
     ...l,

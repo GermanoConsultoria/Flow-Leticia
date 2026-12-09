@@ -62,7 +62,7 @@ function SeletorMes({ value, onChange }: { value: string; onChange: (v: string) 
       </button>
 
       {aberto && (
-        <div className="absolute top-full mt-1 left-0 z-50 bg-surface border border-border rounded-xl shadow-2xl p-3 w-56">
+        <div className="absolute top-full mt-1 left-0 z-50 bg-surface border border-border rounded-2xl shadow-2xl p-3 w-56">
           <div className="flex items-center justify-between mb-2">
             <button onClick={() => setAno(a => a - 1)} className="p-1 text-gray-400 hover:text-foreground transition-colors rounded">
               <ChevronLeft size={15} />
@@ -280,11 +280,11 @@ export default function LancamentosView({ lancamentos: inicial, planoContas, tip
     <div className="space-y-4">
       {/* Cards resumo */}
       <div className="grid grid-cols-2 gap-4">
-        <div className="bg-surface border border-border rounded-xl p-4">
+        <div className="bg-surface border border-border rounded-2xl p-4">
           <p className="text-xs text-gray-500 uppercase tracking-wider">Pendente</p>
           <p className="text-2xl font-bold text-yellow-400 mt-1">{formatarMoeda(totalPendente)}</p>
         </div>
-        <div className="bg-surface border border-border rounded-xl p-4">
+        <div className="bg-surface border border-border rounded-2xl p-4">
           <p className="text-xs text-gray-500 uppercase tracking-wider">{tipo === 'DESPESA' ? 'Pago' : 'Recebido'}</p>
           <p className={`text-2xl font-bold mt-1 ${tipo === 'DESPESA' ? 'text-red-400' : 'text-emerald-400'}`}>{formatarMoeda(totalPago)}</p>
         </div>
@@ -480,7 +480,7 @@ export default function LancamentosView({ lancamentos: inicial, planoContas, tip
       {/* Modal excluir grupo de parcelas */}
       {modalExcluirGrupo && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-          <div className="bg-surface border border-border rounded-xl p-6 w-full max-w-sm shadow-2xl space-y-4">
+          <div className="bg-surface border border-border rounded-2xl p-6 w-full max-w-sm shadow-2xl space-y-4">
             <div>
               <h2 className="text-lg font-bold">Excluir Parcela</h2>
               <p className="text-sm text-gray-400 mt-1">
@@ -513,7 +513,7 @@ export default function LancamentosView({ lancamentos: inicial, planoContas, tip
       {/* Modal excluir recorrente */}
       {modalExcluirRecorrente && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-          <div className="bg-surface border border-border rounded-xl p-6 w-full max-w-sm shadow-2xl space-y-4">
+          <div className="bg-surface border border-border rounded-2xl p-6 w-full max-w-sm shadow-2xl space-y-4">
             <div>
               <h2 className="text-lg font-bold">Lançamento Recorrente</h2>
               <p className="text-sm text-gray-400 mt-1">O que deseja fazer com este lançamento?</p>
@@ -544,7 +544,7 @@ export default function LancamentosView({ lancamentos: inicial, planoContas, tip
       {/* Modal registrar pagamento */}
       {modalPagar && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-          <div className="bg-surface border border-border rounded-xl p-6 w-full max-w-sm shadow-2xl">
+          <div className="bg-surface border border-border rounded-2xl p-6 w-full max-w-sm shadow-2xl">
             <h2 className="text-lg font-bold mb-4">
               {tipo === 'DESPESA' ? 'Registrar Pagamento' : 'Registrar Recebimento'}
             </h2>

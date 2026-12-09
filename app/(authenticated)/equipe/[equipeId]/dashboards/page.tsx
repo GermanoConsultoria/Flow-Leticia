@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma'
-import { auth } from '@/auth'
+import { getSessao } from '@/lib/sessao'
 import DashboardUI from '@/components/DashboardUI'
 import { redirect } from 'next/navigation'
 import type { Prisma } from '@prisma/client'
@@ -15,7 +15,7 @@ export default async function DashboardsPage(props: Props) {
   const { equipeId } = await props.params
   const searchParams = await props.searchParams
   
-  const session = await auth()
+  const session = await getSessao()
   if (!session?.user?.email) redirect('/login')
   
   const hoje = new Date()
@@ -41,21 +41,6 @@ export default async function DashboardsPage(props: Props) {
       dataFim = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0, 23, 59, 59, 999)
   }
 
-  const listaProjetos = await prisma.projeto.findMany({
-      where: { equipe_id: equipeId, ativo: true },
-      orderBy: { nome: 'asc' },
-      select: { id: true, nome: true }
-  })
-
-  const listaUsuarios = await prisma.usuario.findMany({
-      where: { 
-          equipes: { some: { equipe_id: equipeId } },
-          ativo: true 
-      },
-      orderBy: { nome: 'asc' },
-      select: { id: true, nome: true }
-  })
-
   const whereClause: Prisma.TarefaWhereInput = {
       projeto: { equipe_id: equipeId, ativo: true },
       OR: [
@@ -66,22 +51,38 @@ export default async function DashboardsPage(props: Props) {
       ...(filtroUsuarioId && { usuario_id: filtroUsuarioId }),
   }
 
-  const tarefas = await prisma.tarefa.findMany({
-    where: whereClause,
-    include: { projeto: true, usuario: true, coluna: true }
-  })
-
-  const historicoDeDatas = await prisma.historicoTarefa.findMany({
-      where: {
-          campo: 'DT_VENCIMENTO',
-          tarefa: { 
-              projeto: { equipe_id: equipeId },
-              ...(filtroProjetoId ? { projeto_id: filtroProjetoId } : {}),
-              ...(filtroUsuarioId ? { usuario_id: filtroUsuarioId } : {}) 
-          }
-      },
-      include: { tarefa: { include: { projeto: true } } }
-  })
+  // Listas dos filtros, tarefas e histórico não dependem umas das outras: tudo em paralelo
+  // (antes eram 4 consultas sequenciais).
+  const [listaProjetos, listaUsuarios, tarefas, historicoDeDatas] = await Promise.all([
+    prisma.projeto.findMany({
+        where: { equipe_id: equipeId, ativo: true },
+        orderBy: { nome: 'asc' },
+        select: { id: true, nome: true }
+    }),
+    prisma.usuario.findMany({
+        where: { 
+            equipes: { some: { equipe_id: equipeId } },
+            ativo: true 
+        },
+        orderBy: { nome: 'asc' },
+        select: { id: true, nome: true }
+    }),
+    prisma.tarefa.findMany({
+      where: whereClause,
+      include: { projeto: true, usuario: true, coluna: true }
+    }),
+    prisma.historicoTarefa.findMany({
+        where: {
+            campo: 'DT_VENCIMENTO',
+            tarefa: { 
+                projeto: { equipe_id: equipeId },
+                ...(filtroProjetoId ? { projeto_id: filtroProjetoId } : {}),
+                ...(filtroUsuarioId ? { usuario_id: filtroUsuarioId } : {}) 
+            }
+        },
+        include: { tarefa: { include: { projeto: true } } }
+    }),
+  ])
 
   const historicoFiltrado = historicoDeDatas.filter(h => {
       if (!h.valor_antigo || h.valor_antigo === 'Sem data') return false;
@@ -145,7 +146,7 @@ export default async function DashboardsPage(props: Props) {
   })
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 h-full overflow-y-auto bg-background">
+    <div className="p-1 sm:p-2 lg:p-2 h-full">
       <header className="mb-6 sm:mb-8">
           <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-foreground">Dashboards da Equipe</h1>
       </header>

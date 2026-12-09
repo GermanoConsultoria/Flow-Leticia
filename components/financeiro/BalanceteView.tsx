@@ -21,7 +21,7 @@ function formatarMoeda(valor: number) {
 
 function CardResumo({ label, valor, cor }: { label: string; valor: number; cor: string }) {
   return (
-    <div className="bg-surface border border-border rounded-xl p-4">
+    <div className="bg-surface border border-border rounded-2xl p-4">
       <p className="text-xs text-gray-500 uppercase tracking-wider">{label}</p>
       <p className={`text-xl font-bold mt-1 ${cor}`}>{formatarMoeda(valor)}</p>
     </div>
@@ -60,11 +60,11 @@ function SeletorMesBalancete({ onAplicar }: { onAplicar: (ini: string, fim: stri
 
   return (
     <div ref={ref} className="relative">
-      <button onClick={() => setAberto(v => !v)} className="flex items-center gap-2 bg-background border border-border rounded-lg px-3 py-2 text-sm hover:border-gray-500 transition-colors">
+      <button onClick={() => setAberto(v => !v)} className="flex items-center gap-2 bg-white/[0.04] border border-border rounded-lg px-3 py-2 text-sm hover:border-gray-500 transition-colors">
         {label} <ChevronDown size={14} className="text-gray-400" />
       </button>
       {aberto && (
-        <div className="absolute top-full mt-1 left-0 z-50 bg-surface border border-border rounded-xl shadow-2xl p-3 w-56">
+        <div className="absolute top-full mt-1 left-0 z-50 bg-surface border border-border rounded-2xl shadow-2xl p-3 w-56">
           <div className="flex items-center justify-between mb-2">
             <button onClick={() => setAno(a => a - 1)} className="p-1 text-gray-400 hover:text-foreground transition-colors"><ChevronLeft size={15} /></button>
             <span className="text-sm font-semibold">{ano}</span>
@@ -163,7 +163,7 @@ export default function BalanceteView({ balancete, dataInicio, dataFim }: Props)
 
       {/* Gráfico */}
       {(b.dados_mensais.length > 0 || tipoGrafico === 'pizza') && (
-        <div className="bg-surface border border-border rounded-xl p-4">
+        <div className="bg-surface border border-border rounded-2xl p-4">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-sm font-semibold text-gray-300">
               {tipoGrafico === 'pizza' ? 'Distribuição do Período' : 'Receitas × Despesas × Lucro por Mês'}
@@ -274,7 +274,7 @@ function ContratosEncerrando({ contratos }: { contratos: ContratoEncerrando[] })
   }
 
   return (
-    <div className="bg-surface border border-border rounded-xl overflow-hidden">
+    <div className="bg-surface border border-border rounded-2xl overflow-hidden">
       <div className="px-4 py-3 border-b border-border flex items-center gap-2">
         <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse" />
         <h2 className="text-sm font-semibold text-gray-300">Contratos Encerrando em até 90 dias</h2>
@@ -328,7 +328,7 @@ function TabelaConta({
   }
 
   return (
-    <div className="bg-surface border border-border rounded-xl overflow-hidden">
+    <div className="bg-surface border border-border rounded-2xl overflow-hidden">
       <div className="px-4 py-3 border-b border-border">
         <h2 className="text-sm font-semibold text-gray-300">{titulo}</h2>
       </div>

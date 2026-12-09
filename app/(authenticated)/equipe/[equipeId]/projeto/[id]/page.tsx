@@ -3,7 +3,7 @@ import MinhasTarefasView from '@/components/MinhasTarefasView'
 import ModalConfigProjeto from '@/components/ModalConfigProjeto'
 import ModalCriarTarefa from '@/components/ModalCriarTarefa'
 import BotaoStatusProjeto from '@/components/BotaoStatusProjeto'
-import { auth } from '@/auth'
+import { getSessao, buscarUsuarioPorEmail } from '@/lib/sessao'
 import { redirect } from 'next/navigation'
 import ModalEditarProjeto from '@/components/ModalEditarProjeto'
 import ModalImportarPacote from '@/components/ModalImportarPacote'
@@ -15,68 +15,69 @@ export default async function ProjetoPage({ params }: { params: Promise<{ id: st
   const { id, equipeId } = await params
   
   // --- BUSCAR USUÁRIO LOGADO ---
-  const session = await auth()
+  const session = await getSessao()
   
   if (!session?.user?.email) {
       redirect('/login')
   }
 
-  const usuarioLogado = await prisma.usuario.findUnique({
-      where: { email: session.user.email }
-  })
+  const usuarioLogado = await buscarUsuarioPorEmail(session.user.email)
 
   if (!usuarioLogado) {
       redirect('/login')
   }
 
-  // Touch (Atualiza data de acesso)
-  await prisma.projeto.update({
-    where: { id },
-    data: { dt_acesso: new Date() }
-  })
+  // Touch (data de acesso) + todas as leituras da página em paralelo — antes eram 5 idas
+  // sequenciais ao banco. O touch roda junto: as leituras não dependem do novo dt_acesso.
+  const [, projeto, tarefas, usuarios, bibliotecaColunas] = await Promise.all([
+    prisma.projeto.update({
+      where: { id },
+      data: { dt_acesso: new Date() }
+    }),
 
-  // 1. Busca Projeto e Colunas
-  const projeto = await prisma.projeto.findUnique({
-    where: { id },
-    include: {
-      colunas: {
-        include: {
-          coluna: true,
-          responsavel: { select: { id: true, nome: true, imagem: true, cargo: true } }
+    // 1. Busca Projeto e Colunas
+    prisma.projeto.findUnique({
+      where: { id },
+      include: {
+        colunas: {
+          include: {
+            coluna: true,
+            responsavel: { select: { id: true, nome: true, imagem: true, cargo: true } }
+          },
+          orderBy: { ordem: 'asc' }
         },
-        orderBy: { ordem: 'asc' }
+        equipe: { include: { pacotes: { include: { tarefas: true } } } },
+      }
+    }),
+
+    // 2. Busca Tarefas
+    prisma.tarefa.findMany({
+      where: { projeto_id: id },
+      include: {
+        usuario: true,
+        coluna: true,
+        prioridade: true,
+        dificuldade: true,
+        anexos: true,
+        comentarios: { include: { usuario: true }, orderBy: { dt_insert: 'asc' } }
       },
-      equipe: { include: { pacotes: { include: { tarefas: true } } } },
-    }
-  })
+      orderBy: [
+        { ordem: 'asc' },
+        { prioridade_id: 'desc' }
+      ]
+    }),
+
+    // 3. Busca Usuários (Para o dropdown de criar tarefa)
+    prisma.usuario.findMany(),
+
+    // 4. Biblioteca Geral
+    prisma.coluna.findMany({
+      where: { equipe_id: equipeId },
+      orderBy: { nome: 'asc' }
+    }),
+  ])
 
   if (!projeto) return <div>Projeto não encontrado</div>
-
-  // 2. Busca Tarefas
-  const tarefas = await prisma.tarefa.findMany({
-    where: { projeto_id: id },
-    include: { 
-      usuario: true,
-      coluna: true,
-      prioridade: true,   
-      dificuldade: true,
-      anexos: true,
-      comentarios: { include: { usuario: true }, orderBy: { dt_insert: 'asc' } } 
-    },
-    orderBy: [
-      { ordem: 'asc' },
-      { prioridade_id: 'desc' }
-    ]
-  })
-
-  // 3. Busca Usuários (Para o dropdown de criar tarefa)
-  const usuarios = await prisma.usuario.findMany()
-
-  // 4. Biblioteca Geral
-  const bibliotecaColunas = await prisma.coluna.findMany({
-    where: { equipe_id: equipeId },
-    orderBy: { nome: 'asc' } 
-  })
 
   // 5. Colunas do Kanban (inclui datas da etapa e responsável)
   const colunasDoKanban = projeto.colunas.map(pc => ({
@@ -94,7 +95,7 @@ export default async function ProjetoPage({ params }: { params: Promise<{ id: st
   }));
 
   return (
-    <div className="flex flex-col h-full bg-background">
+    <div className="flex flex-col h-full">
       
       {/* HEADER */}
       <header className="px-6 py-3 bg-surface border-b border-border flex justify-between items-center sticky top-0 z-20">

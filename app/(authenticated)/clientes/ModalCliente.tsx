@@ -77,7 +77,7 @@ export default function ModalCliente({ cliente, onClose, onSalvar }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="bg-surface border border-border rounded-xl w-full max-w-lg shadow-2xl">
+      <div className="bg-surface border border-border rounded-2xl w-full max-w-lg shadow-2xl">
         {/* HEADER */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <h2 className="text-base font-semibold text-foreground">

@@ -6,6 +6,8 @@ import { HTML5Backend } from 'react-dnd-html5-backend'
 import CardKanban from './CardKanban'
 import ColunaKanban from './ColunaKanban'
 import ModalTarefa from './ModalTarefa'
+import { GlassTabs, FadeSwap } from './ui/glass'
+import { LayoutList, KanbanSquare } from 'lucide-react'
 import type { TarefaComRelacoes, UsuarioBasico, ColunaBasica, ProjetoComColunas } from '@/types'
 
 // --- COMPONENTE INTERNO (SCROLL + LAYOUT) ---
@@ -80,7 +82,7 @@ function KanbanBoardContent({
             <div className="min-w-[300px] w-[300px] flex-shrink-0 flex flex-col bg-red-50/30 rounded-xl border border-red-100 border-dashed h-full max-h-full">
               <div className="p-3 border-b border-red-100 flex justify-between items-center bg-red-50/50 rounded-t-xl">
                   <h3 className="text-sm font-bold text-red-400 uppercase">⚠️ Não Classificado</h3>
-                  <span className="text-[10px] bg-red-100 text-red-600 px-2 py-0.5 rounded-full font-bold">
+                  <span className="text-[10px] bg-red-100 text-red-400 px-2 py-0.5 rounded-full font-bold">
                     {tarefas.filter(t => !t.coluna_id).length}
                   </span>
               </div>
@@ -150,16 +152,17 @@ export default function TarefaViewManager({ tarefas, usuarios, projetos, todasCo
           height: 16px; /* Altura confortável para mouse */
         }
         .custom-scrollbar::-webkit-scrollbar-track {
-          background: #f1f5f9; /* Fundo claro */
-          border-radius: 4px;
+          background: rgba(255, 255, 255, 0.04); /* Trilho vítreo */
+          border-radius: 999px;
         }
         .custom-scrollbar::-webkit-scrollbar-thumb {
-          background-color: #94a3b8; /* Cinza visível */
-          border-radius: 4px;
-          border: 3px solid #f1f5f9; /* Espaço ao redor */
+          background-color: rgba(255, 255, 255, 0.18); /* Visível no tema escuro */
+          border-radius: 999px;
+          border: 4px solid transparent; /* Espaço ao redor */
+          background-clip: padding-box;
         }
         .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-          background-color: #64748b; /* Mais escuro ao passar o mouse */
+          background-color: rgba(167, 139, 250, 0.55); /* Roxo ao passar o mouse */
         }
 
         /* Barra Vertical (Dentro das Colunas) - Um pouco mais discreta */
@@ -170,20 +173,27 @@ export default function TarefaViewManager({ tarefas, usuarios, projetos, todasCo
           background: transparent;
         }
         .custom-scrollbar-thin::-webkit-scrollbar-thumb {
-          background-color: #cbd5e1;
-          border-radius: 4px;
+          background-color: rgba(255, 255, 255, 0.12);
+          border-radius: 999px;
         }
         .custom-scrollbar-thin::-webkit-scrollbar-thumb:hover {
-          background-color: #94a3b8;
+          background-color: rgba(255, 255, 255, 0.22);
         }
       `}</style>
 
       {/* Toggle View */}
-      <div className="flex items-center gap-2 bg-surface p-1 rounded-lg w-fit border border-border shadow-sm flex-shrink-0">
-        <button onClick={() => setView('LISTA')} className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all flex items-center gap-2 ${view === 'LISTA' ? 'bg-indigo-50 text-indigo-700 shadow-sm' : 'text-gray-500 hover:bg-surface/50'}`}>📄 Lista</button>
-        <button onClick={() => setView('QUADRO')} className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all flex items-center gap-2 ${view === 'QUADRO' ? 'bg-indigo-50 text-indigo-700 shadow-sm' : 'text-gray-500 hover:bg-surface/50'}`}>📋 Quadro</button>
-      </div>
+      <GlassTabs
+        size="sm"
+        className="w-fit flex-shrink-0"
+        value={view}
+        onChange={setView}
+        items={[
+          { value: 'LISTA', label: 'Lista', icon: LayoutList },
+          { value: 'QUADRO', label: 'Quadro', icon: KanbanSquare },
+        ]}
+      />
 
+      <FadeSwap id={view} className="flex-1 min-h-0 flex flex-col">
       {view === 'QUADRO' && (
         <DndProvider backend={HTML5Backend}>
            <div className="flex-1 min-h-0 relative">
@@ -199,9 +209,9 @@ export default function TarefaViewManager({ tarefas, usuarios, projetos, todasCo
       )}
 
       {view === 'LISTA' && (
-        <div className="bg-surface rounded-xl shadow-sm border border-border overflow-hidden flex-1 overflow-y-auto custom-scrollbar-thin">
+        <div className="glass-card rounded-2xl overflow-hidden flex-1 overflow-y-auto custom-scrollbar-thin">
             <table className="w-full text-left border-collapse">
-                <thead className="sticky top-0 bg-surface/50 z-10 shadow-sm">
+                <thead className="sticky top-0 bg-[#1a1822]/90 backdrop-blur-md z-10">
                     <tr className="border-b border-gray-100 text-xs text-gray-500 uppercase tracking-wider">
                         <th className="p-4 w-8"></th>
                         <th className="p-4">Tarefa</th>
@@ -213,16 +223,16 @@ export default function TarefaViewManager({ tarefas, usuarios, projetos, todasCo
                 </thead>
                 <tbody className="divide-y divide-gray-100 text-sm">
                     {tarefas.map(tarefa => (
-                        <tr key={tarefa.id} onClick={() => setSelectedTarefa(tarefa)} className="hover:bg-surface/50 cursor-pointer transition-colors group">
+                        <tr key={tarefa.id} onClick={() => setSelectedTarefa(tarefa)} className="hover:bg-white/[0.04] cursor-pointer transition-colors group">
                             <td className="p-4"><div className={`w-2 h-2 rounded-full ${tarefa.concluida ? 'bg-green-400' : 'bg-gray-300'}`}></div></td>
                             <td className="p-4"><span className={`font-medium ${tarefa.concluida ? 'line-through text-gray-400' : 'text-foreground'}`}>{tarefa.titulo}</span></td>
-                            <td className="p-4"><span className="text-xs font-bold text-indigo-600 uppercase">{tarefa.projeto?.nome}</span></td>
+                            <td className="p-4"><span className="text-xs font-bold text-indigo-400 uppercase">{tarefa.projeto?.nome}</span></td>
                             <td className="p-4">
-                                <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${tarefa.coluna ? 'bg-indigo-50 text-indigo-700 border-indigo-100' : 'bg-red-50 text-red-600 border-red-100'}`}>
+                                <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${tarefa.coluna ? 'bg-indigo-50 text-indigo-300 border-indigo-100' : 'bg-red-50 text-red-400 border-red-100'}`}>
                                     {tarefa.coluna?.nome || 'Não Classificado'}
                                 </span>
                             </td>
-                            <td className="p-4">{tarefa.usuario ? <span className="text-gray-600">{tarefa.usuario.nome}</span> : <span className="text-gray-400 italic">--</span>}</td>
+                            <td className="p-4">{tarefa.usuario ? <span className="text-gray-400">{tarefa.usuario.nome}</span> : <span className="text-gray-400 italic">--</span>}</td>
                             <td className="p-4 text-right text-gray-500 font-mono text-xs">{tarefa.dt_vencimento ? new Date(tarefa.dt_vencimento).toLocaleDateString('pt-BR') : '-'}</td>
                         </tr>
                     ))}
@@ -230,6 +240,7 @@ export default function TarefaViewManager({ tarefas, usuarios, projetos, todasCo
             </table>
         </div>
       )}
+      </FadeSwap>
 
       {selectedTarefa && (
           <ModalTarefa 

@@ -35,7 +35,7 @@ export default function ModalCriarUsuario() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setIsOpen(false)} />
           
-          <div className="relative bg-surface rounded-xl shadow-2xl w-full max-w-md p-6 border border-border animate-in fade-in zoom-in duration-200">
+          <div className="relative bg-surface rounded-2xl shadow-2xl w-full max-w-md p-6 border border-border animate-in fade-in zoom-in duration-200">
             <h2 className="text-xl font-bold text-foreground mb-4">Adicionar Colaborador</h2>
             
             <form action={handleSubmit} className="space-y-4">

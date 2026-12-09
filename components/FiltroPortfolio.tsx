@@ -43,7 +43,7 @@ export default function FiltrosPortfolio({ projetos, fases, responsaveis, mesSel
   }
 
   return (
-    <div className="bg-surface border border-border rounded-xl p-4 mb-6 flex flex-wrap gap-4 items-end shadow-sm">
+    <div className="bg-surface border border-border rounded-2xl p-4 mb-6 flex flex-wrap gap-4 items-end shadow-[var(--shadow-glass)]">
 
       {/* FILTRO POR PROJETO */}
       <div className="flex-1 min-w-[180px]">
